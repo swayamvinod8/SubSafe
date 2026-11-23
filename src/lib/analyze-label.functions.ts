@@ -5,6 +5,7 @@ import { generateResponse, GatewayError } from '@lovable.dev/ai-gateway';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { labelSchema, publishSchema, supportedAllergens } from './label-review';
 import { requireStaffAccess } from './staff-access';
+import { scanLibrarySchema } from './product-library';
 
 // App-internal analyze-label runs on the app's server runtime, not a separate Edge Function.
 export const analyzeLabel = createServerFn({ method: 'POST' })
@@ -31,7 +32,18 @@ export const analyzeLabel = createServerFn({ method: 'POST' })
       const text = result.output.flatMap(item => item.type === 'message' ? item.content.flatMap(c => c.type === 'output_text' ? [c.text] : []) : []).join('');
       const parsed = labelSchema.safeParse(JSON.parse(text));
       if (!parsed.success) return { ok: false as const, error: 'The label analysis was incomplete or invalid. Try a clearer photo, or use a demo sample.' };
-      return { ok: true as const, result: parsed.data };
+      // The caller and private photo were validated before this privileged write.
+      // A library outage must not discard a successful label analysis.
+      try {
+        const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+        const saved = await supabaseAdmin.rpc('record_known_product', {
+          p_result: parsed.data, p_photo_path: data.photoPath, p_user_id: context.userId, p_event_id: crypto.randomUUID(),
+        });
+        if (saved.error) throw new Error('Library save failed');
+        return { ok: true as const, result: parsed.data, library: saved.data === null ? null : scanLibrarySchema.parse(saved.data), libraryError: '' };
+      } catch {
+        return { ok: true as const, result: parsed.data, library: null, libraryError: 'Label analyzed, but the product library could not be updated. You can still review and publish.' };
+      }
     } catch (error) {
       if (error instanceof GatewayError) {
         console.error('Label analysis gateway failure', { code: error.code, outcome: error.outcome, ids: error.ids });

@@ -11,9 +11,11 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Shell, AllergenTags, useStaff, PageError } from "@/components/subsafe-shell";
+import { Shell, AllergenTags, useStaff, PageError, StaffSignIn } from "@/components/subsafe-shell";
+import { DemoStaffButton } from '@/components/demo-staff-button';
 import { menuQuery, inventoryQuery, pageHead, affectedDishCount } from "@/lib/subsafe";
 import { ReceivingWorkflow } from "@/components/receiving-workflow";
+import { WorkspaceSkeleton } from '@/components/workspace-skeleton';
 
 export const Route = createFileRoute("/dock")({
   head: () =>
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/dock")({
     ),
   loader: ({ context }) => context.queryClient.ensureQueryData(menuQuery),
   component: Dock,
+  pendingComponent: WorkspaceSkeleton,
   errorComponent: PageError,
   notFoundComponent: PageError,
 });
@@ -81,10 +84,10 @@ function Dock() {
       <div className="dock-layout">
         <section className="receiving-section">
           {staff.ready && staff.email ? (
-            <Suspense fallback={<p>Loading receiving inventory…</p>}>
+            <Suspense fallback={<WorkspaceSkeleton label="Loading receiving inventory" />}>
               <ReceivingWorkflow />
             </Suspense>
-          ) : (
+          ) : staff.error ? <StaffSignIn /> : (
             <>
               <div className="section-heading">
                 <div>
@@ -109,6 +112,7 @@ function Dock() {
                     Staff sign in
                   </Link>
                 </Button>
+                <DemoStaffButton />
                 <span className="scanner-note">
                   <LockKeyhole size={13} /> Label photos and publishing are restricted to staff
                 </span>
@@ -186,9 +190,9 @@ function Dock() {
           <span className="text-muted-foreground text-sm">Current brands & allergen records</span>
         </div>
         {!staff.ready ? (
-          <p>Checking staff access…</p>
+          <WorkspaceSkeleton label="Checking staff access" />
         ) : staff.email ? (
-          <Suspense fallback={<p>Loading inventory…</p>}>
+          <Suspense fallback={<WorkspaceSkeleton label="Loading inventory" />}>
             <Inventory />
           </Suspense>
         ) : (
@@ -204,6 +208,7 @@ function Dock() {
                 <ArrowRight />
               </Link>
             </Button>
+            <DemoStaffButton />
           </div>
         )}
       </section>

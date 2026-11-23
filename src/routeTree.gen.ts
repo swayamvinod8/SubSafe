@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DockRouteImport } from './routes/dock'
 import { Route as KitchenRouteImport } from './routes/kitchen'
 import { Route as MenuRouteImport } from './routes/menu'
+import { Route as KitchenNetworkRouteImport } from './routes/kitchen_.network'
+import { Route as KitchenReportRouteImport } from './routes/kitchen_.report'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +36,32 @@ const MenuRoute = MenuRouteImport.update({
   path: '/menu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KitchenNetworkRoute = KitchenNetworkRouteImport.update({
+  id: '/kitchen_/network',
+  path: '/kitchen/network',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KitchenReportRoute = KitchenReportRouteImport.update({
+  id: '/kitchen_/report',
+  path: '/kitchen/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dock': typeof DockRoute
   '/kitchen': typeof KitchenRoute
   '/menu': typeof MenuRoute
+  '/kitchen/network': typeof KitchenNetworkRoute
+  '/kitchen/report': typeof KitchenReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dock': typeof DockRoute
   '/kitchen': typeof KitchenRoute
   '/menu': typeof MenuRoute
+  '/kitchen/network': typeof KitchenNetworkRoute
+  '/kitchen/report': typeof KitchenReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +69,34 @@ export interface FileRoutesById {
   '/dock': typeof DockRoute
   '/kitchen': typeof KitchenRoute
   '/menu': typeof MenuRoute
+  '/kitchen_/network': typeof KitchenNetworkRoute
+  '/kitchen_/report': typeof KitchenReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dock' | '/kitchen' | '/menu'
+  fullPaths:
+    | '/'
+    | '/dock'
+    | '/kitchen'
+    | '/menu'
+    | '/kitchen/network'
+    | '/kitchen/report'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dock' | '/kitchen' | '/menu'
-  id: '__root__' | '/' | '/dock' | '/kitchen' | '/menu'
+  to:
+    | '/'
+    | '/dock'
+    | '/kitchen'
+    | '/menu'
+    | '/kitchen/network'
+    | '/kitchen/report'
+  id:
+    | '__root__'
+    | '/'
+    | '/dock'
+    | '/kitchen'
+    | '/menu'
+    | '/kitchen_/network'
+    | '/kitchen_/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +104,8 @@ export interface RootRouteChildren {
   DockRoute: typeof DockRoute
   KitchenRoute: typeof KitchenRoute
   MenuRoute: typeof MenuRoute
+  KitchenNetworkRoute: typeof KitchenNetworkRoute
+  KitchenReportRoute: typeof KitchenReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +138,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MenuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/kitchen_/network': {
+      id: '/kitchen_/network'
+      path: '/kitchen/network'
+      fullPath: '/kitchen/network'
+      preLoaderRoute: typeof KitchenNetworkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kitchen_/report': {
+      id: '/kitchen_/report'
+      path: '/kitchen/report'
+      fullPath: '/kitchen/report'
+      preLoaderRoute: typeof KitchenReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +160,8 @@ const rootRouteChildren: RootRouteChildren = {
   DockRoute: DockRoute,
   KitchenRoute: KitchenRoute,
   MenuRoute: MenuRoute,
+  KitchenNetworkRoute: KitchenNetworkRoute,
+  KitchenReportRoute: KitchenReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

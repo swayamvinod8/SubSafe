@@ -10,12 +10,16 @@ import {
   LogOut,
   CircleCheck,
   LockKeyhole,
+  House,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { hasStaffAccess } from '@/lib/staff-access';
+import { withStaffDeadline } from '@/lib/staff-session';
+import { DemoStaffButton } from '@/components/demo-staff-button';
+import { useFeedbackToast } from './use-feedback-toast';
 
-export const StaffContext = createContext<{ email: string | null; ready: boolean }>({
+export const StaffContext = createContext<{ email: string | null; ready: boolean; error?: string }>({
   email: null,
   ready: false,
 });
@@ -26,7 +30,7 @@ export function Shell({
   hideConnection = false,
 }: {
   children: ReactNode;
-  current: "dock" | "menu" | "kitchen";
+  current: "home" | "dock" | "menu" | "kitchen";
   hideConnection?: boolean;
 }) {
   const staff = useStaff();
@@ -42,7 +46,7 @@ export function Shell({
     <div className="app-shell">
       <header className="app-header">
         <div className="header-inner">
-          <Link to="/dock" className="brand">
+          <Link to="/" className="brand">
             <span className="brand-mark">
               <ShieldCheck size={25} />
             </span>
@@ -53,6 +57,7 @@ export function Shell({
           <nav aria-label="Main navigation">
             {(
               [
+                { to: "/", key: "home", label: "Home", icon: House },
                 { to: "/dock", key: "dock", label: "Receiving dock", icon: ScanLine },
                 { to: "/menu", key: "menu", label: "Guest menu", icon: Utensils },
                 { to: "/kitchen", key: "kitchen", label: "Kitchen", icon: LayoutDashboard },
@@ -61,6 +66,7 @@ export function Shell({
               <Button key={item.key} variant="ghost" asChild>
                 <Link
                   to={item.to}
+                  activeOptions={item.to === "/" ? { exact: true } : { exact: false }}
                   className={current === item.key ? "nav-item selected" : "nav-item"}
                 >
                   <item.icon />
@@ -123,10 +129,12 @@ export function AllergenTags({ values }: { values: string[] }) {
   );
 }
 export function StaffSignIn() {
+  const staff = useStaff();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useFeedbackToast(error);
   return (
     <section className="signin-panel">
       <div className="section-icon">
@@ -134,6 +142,8 @@ export function StaffSignIn() {
       </div>
       <h2>Staff access only</h2>
       <p className="text-muted-foreground">Sign in with your restaurant staff account.</p>
+      {staff.error && <p role="alert" className="text-destructive">{staff.error}</p>}
+      <DemoStaffButton />
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -142,7 +152,7 @@ export function StaffSignIn() {
           try {
             const result = await supabase.auth.signInWithPassword({ email, password });
             if (result.error) setError("Sign-in failed. Check your staff email and password.");
-            else if (!(await hasStaffAccess(supabase))) {
+            else if (!(await withStaffDeadline(() => hasStaffAccess(supabase)))) {
               await supabase.auth.signOut();
               setError('This account does not have approved staff access. Contact the restaurant owner.');
             }

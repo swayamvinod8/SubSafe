@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { Skeleton } from './ui/skeleton';
 
 export function AuditPhoto({ path, brand }: { path: string; brand: string }) {
   const { data, isError } = useQuery({
@@ -14,6 +15,6 @@ export function AuditPhoto({ path, brand }: { path: string; brand: string }) {
     retry: false,
   });
   if (isError) return <span className="audit-photo-unavailable">Photo unavailable</span>;
-  if (!data) return <span className="audit-photo-unavailable">Loading photo…</span>;
+  if (!data) return <Skeleton className="h-16 w-16" role="status" aria-label="Loading label photo" />;
   return <a href={data} target="_blank" rel="noreferrer" aria-label={`Open label photo for ${brand}`}><img className="audit-photo" src={data} alt={`Label for ${brand}`} /></a>;
 }

@@ -11,7 +11,10 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { StaffContext } from "@/components/subsafe-shell";
-import { hasStaffAccess } from '@/lib/staff-access';
+import { staffCheckError, withStaffDeadline } from '@/lib/staff-session';
+import { Toaster } from '@/components/ui/sonner';
+import { WorkspaceSkeleton } from '@/components/workspace-skeleton';
+import { useFeedbackToast } from '@/components/use-feedback-toast';
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -113,6 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: RootShell,
   component: RootComponent,
+  pendingComponent: WorkspaceSkeleton,
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
@@ -134,24 +138,31 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const [staff, setStaff] = useState<{ email: string | null; ready: boolean }>({
+  const [staff, setStaff] = useState<{ email: string | null; ready: boolean; error?: string }>({
     email: null,
     ready: false,
   });
+  useFeedbackToast(staff.error);
   useEffect(() => {
     let alive = true;
     let revision = 0;
     const refresh = async () => {
       const current = ++revision;
       try {
-        const { data, error } = await supabase.auth.getUser();
-        const allowed = !error && data.user && await hasStaffAccess(supabase);
+        const email = await withStaffDeadline(async () => {
+          const { data, error } = await supabase.auth.getUser();
+          if (error && error.name !== 'AuthSessionMissingError') throw error;
+          if (!data.user) return null;
+          const role = await supabase.rpc('has_staff_access');
+          if (role.error) throw role.error;
+          return role.data === true ? data.user.email ?? null : null;
+        });
         if (!alive || current !== revision) return;
-        setStaff({ email: allowed ? data.user?.email ?? null : null, ready: true });
-        if (!allowed) queryClient.removeQueries({ queryKey: ['staff-inventory'] });
+        setStaff({ email, ready: true });
+        if (!email) queryClient.removeQueries({ queryKey: ['staff-inventory'] });
       } catch {
         if (!alive || current !== revision) return;
-        setStaff({ email: null, ready: true });
+        setStaff({ email: null, ready: true, error: staffCheckError });
         queryClient.removeQueries({ queryKey: ['staff-inventory'] });
       }
     };
@@ -180,6 +191,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <StaffContext.Provider value={staff}>
         <Outlet />
+        <Toaster position="bottom-right" closeButton />
       </StaffContext.Provider>
     </QueryClientProvider>
   );

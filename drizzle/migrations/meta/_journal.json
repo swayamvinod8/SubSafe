@@ -43,6 +43,20 @@
       "when": 1795410260510,
       "tag": "0005_staff_role_least_privilege_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795413458594,
+      "tag": "0006_shared_known_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795414218576,
+      "tag": "0007_staff_chain_network",
+      "breakpoints": true
     }
   ]
 }

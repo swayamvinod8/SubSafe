@@ -30,7 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## SubSafe architecture
-- Keep exactly three content surfaces at /dock, /menu, and /kitchen; / only redirects to /dock so the receiving workspace opens first.
+- Keep presentation feedback client-side: viewer-local timestamps hydrate in the browser, live dish animation compares successive menu snapshots, and toasts reuse existing workflow results without changing mutations.
+- Keep / as a public introduction linking to the existing /dock, /menu, and /kitchen surfaces, with staff-gated /kitchen/report and /kitchen/network subpages; isolate landing styles so workspace behavior stays unchanged.
 - Guest reads use guest_menu_live, a narrow public projection built on guest_menu with aggregate warnings and swap diffs; never expose inventory or logs to anonymous visitors.
 - Kitchen is a public sign-in shell with private authenticated server-function reads; provisioned staff accounts have no public signup. Dock publishing and reverting use authenticated database transactions, with no direct table-write policies.
 - Staff access requires a protected public.user_roles staff entry: enforce it in private read policies, photo policies, server handlers, and atomic mutations; only owner-managed provisioning grants roles, never signup or editable metadata.
@@ -43,3 +44,12 @@ use the editor.
 - Kitchen summaries and briefings derive only from authenticated inventory and active logs; distinct impacts use recipe IDs and today's scans count published PHOTO records in the viewer's local day.
 - Kitchen reverts reuse the atomic authenticated transaction and retain logs; photo thumbnails use short-lived authenticated Storage URLs, never public paths.
 - Generate the guest QR from the browser's current origin after mount, so publishing changes its destination without hardcoded deployment URLs.
+
+- Keep visual demo verification isolated with mocked mutations when restaurant data must remain untouched; do not infer successful database transactions from simulated UI checks.
+- Demo sign-in uses a fixed pre-provisioned account and server-only password; the public sign-in function accepts no identity and verifies the protected staff role before returning a session.
+- Bound staff identity checks to five seconds and discard superseded results so access failures show sign-in rather than leave private views pending.
+- Keep the shared product library staff-only; atomically store analyzed labels with before/after allergen snapshots and private object paths, never signed photo URLs.
+- Count instant selections separately from AI scans, excluding seeded records; a post-AI identity match is not an AI-free scan.
+- Publish known-product reviews through the existing atomic substitution function, retaining label confirmation and a distinct KNOWN_PRODUCT audit source.
+- Render reports behind the existing validated staff shell using authenticated inventory and the current public menu Query snapshot; confirmation percentages reflect the enforced publish attestation, not independent verification.
+- Link route alerts to substitution logs using transactional insert/status triggers so every publish source creates one alert and reverts resolve it; acknowledge only through a staff-checked, row-locked route-scoped RPC.

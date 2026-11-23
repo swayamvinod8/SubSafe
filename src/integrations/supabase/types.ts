@@ -50,6 +50,75 @@ export type Database = {
         }
         Relationships: []
       }
+      known_products: {
+        Row: {
+          brand: string
+          brand_and_product: string
+          detected_allergens: string[]
+          extracted_ingredients: string
+          first_seen_at: string
+          id: string
+          last_photo_url: string | null
+          last_seen_at: string
+          may_contain_allergens: string[]
+          normalized_key: string
+          product: string
+          times_seen: number
+        }
+        Insert: {
+          brand: string
+          brand_and_product: string
+          detected_allergens?: string[]
+          extracted_ingredients: string
+          first_seen_at?: string
+          id?: string
+          last_photo_url?: string | null
+          last_seen_at?: string
+          may_contain_allergens?: string[]
+          normalized_key: string
+          product: string
+          times_seen?: number
+        }
+        Update: {
+          brand?: string
+          brand_and_product?: string
+          detected_allergens?: string[]
+          extracted_ingredients?: string
+          first_seen_at?: string
+          id?: string
+          last_photo_url?: string | null
+          last_seen_at?: string
+          may_contain_allergens?: string[]
+          normalized_key?: string
+          product?: string
+          times_seen?: number
+        }
+        Relationships: []
+      }
+      locations: {
+        Row: {
+          city: string
+          distributor_route: string
+          id: string
+          is_live: boolean
+          name: string
+        }
+        Insert: {
+          city: string
+          distributor_route: string
+          id?: string
+          is_live?: boolean
+          name: string
+        }
+        Update: {
+          city?: string
+          distributor_route?: string
+          id?: string
+          is_live?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       menu_items: {
         Row: {
           category: string
@@ -76,6 +145,89 @@ export type Database = {
           static_allergens?: string[]
         }
         Relationships: []
+      }
+      network_alerts: {
+        Row: {
+          acknowledged_location_ids: string[]
+          base_ingredient: string
+          created_at: string
+          from_location_id: string
+          id: string
+          new_allergens: string[]
+          product_name: string
+          resolved_at: string | null
+          substitution_log_id: string
+        }
+        Insert: {
+          acknowledged_location_ids?: string[]
+          base_ingredient: string
+          created_at?: string
+          from_location_id: string
+          id?: string
+          new_allergens?: string[]
+          product_name: string
+          resolved_at?: string | null
+          substitution_log_id: string
+        }
+        Update: {
+          acknowledged_location_ids?: string[]
+          base_ingredient?: string
+          created_at?: string
+          from_location_id?: string
+          id?: string
+          new_allergens?: string[]
+          product_name?: string
+          resolved_at?: string | null
+          substitution_log_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "network_alerts_from_location_id_fkey"
+            columns: ["from_location_id"]
+            isOneToOne: false
+            referencedRelation: "locations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "network_alerts_substitution_log_id_fkey"
+            columns: ["substitution_log_id"]
+            isOneToOne: true
+            referencedRelation: "substitution_logs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_library_events: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          product_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          kind: string
+          product_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          product_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_library_events_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "known_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       recipe_ingredients: {
         Row: {
@@ -183,6 +335,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acknowledge_network_alert: {
+        Args: { p_alert_id: string; p_location_id: string }
+        Returns: undefined
+      }
       guest_menu: {
         Args: never
         Returns: {
@@ -211,6 +367,31 @@ export type Database = {
         }[]
       }
       has_staff_access: { Args: never; Returns: boolean }
+      pick_known_product: {
+        Args: { p_event_id: string; p_product_id: string }
+        Returns: {
+          brand: string
+          brand_and_product: string
+          detected_allergens: string[]
+          extracted_ingredients: string
+          first_seen_at: string
+          id: string
+          last_photo_url: string | null
+          last_seen_at: string
+          may_contain_allergens: string[]
+          normalized_key: string
+          product: string
+          times_seen: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "known_products"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      product_library_stats: { Args: never; Returns: Json }
+      publish_known_review: { Args: { p_review: Json }; Returns: string }
       publish_review: { Args: { p_review: Json }; Returns: string }
       publish_substitution: {
         Args: {
@@ -225,6 +406,15 @@ export type Database = {
           p_text: string
         }
         Returns: string
+      }
+      record_known_product: {
+        Args: {
+          p_event_id: string
+          p_photo_path: string
+          p_result: Json
+          p_user_id: string
+        }
+        Returns: Json
       }
       revert_substitution: {
         Args: { p_ingredient_id: string }

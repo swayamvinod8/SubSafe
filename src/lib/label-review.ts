@@ -32,7 +32,8 @@ export const publishSchema = z
     ingredientText: z.string().trim().min(1).max(12000),
     detectedAllergens: z.array(allergen).max(9),
     mayContainAllergens: z.array(allergen).max(9),
-    source: z.enum(["PHOTO", "DEMO_SAMPLE"]),
+    source: z.enum(["PHOTO", "DEMO_SAMPLE", "KNOWN_PRODUCT"]),
+    knownProductId: z.string().uuid().optional(),
     photoPath: z.string().max(500).nullable(),
     checked: z.literal(true),
     logId: z.string().uuid(),
@@ -40,6 +41,10 @@ export const publishSchema = z
   .refine(
     (d) => (d.source === "PHOTO" ? Boolean(d.photoPath) : d.photoPath === null),
     "Photo source must match the saved photo",
+  )
+  .refine(
+    (d) => d.source !== 'KNOWN_PRODUCT' || Boolean(d.knownProductId),
+    'Select a stored library product',
   );
 export function newlyAddedAllergens(defaults: string[], confirmed: string[]) {
   return [...new Set(confirmed)].filter((a) => !defaults.includes(a));
