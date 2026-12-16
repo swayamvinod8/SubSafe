@@ -6,38 +6,40 @@ import { Button } from './ui/button';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from './ui/select';
 import { AuditPhoto } from './audit-photo';
 import { AllergenChart } from './allergen-chart';
-import { inventoryQuery, menuQuery } from '@/lib/subsafe';
-import { reportPeriod, reportSummary } from '@/lib/compliance-report';
+import { useRestaurant } from './subsafe-shell';
+import { guestMenuQuery, inventoryQuery } from '@/lib/subsafe';
+import { endedLabel, reportPeriod, reportSummary, sourceLabel } from '@/lib/compliance-report';
 import { formatViewerTime } from '@/lib/viewer-time';
 
 export function ComplianceReport({ days, onPeriodChange }: { days: number; onPeriodChange: (days: number) => void }) {
+  const { restaurant } = useRestaurant();
   const hydrated = useHydrated();
   const formatTime = (value: Date | string) => hydrated ? formatViewerTime(value) : '—';
-  const { data } = useSuspenseQuery(inventoryQuery);
-  const { data: items, dataUpdatedAt } = useSuspenseQuery(menuQuery);
+  const { data } = useSuspenseQuery(inventoryQuery(restaurant.id));
+  const { data: menu, dataUpdatedAt } = useSuspenseQuery(guestMenuQuery(restaurant.slug));
   const [generatedAt] = useState(() => new Date());
   const { start, end } = reportPeriod(generatedAt, days);
   const summary = reportSummary(data.logs, start, end);
   return <article className="compliance-report">
     <div className="report-controls">
-      <Button variant="outline" asChild><Link to="/kitchen"><ArrowLeft />Kitchen</Link></Button>
+      <Button variant="outline" asChild><Link to="/app/$slug/kitchen" params={{ slug: restaurant.slug }}><ArrowLeft />Kitchen</Link></Button>
       <div className="report-period-control"><span id="report-period-label">Report period</span><Select value={String(days)} onValueChange={value => onPeriodChange(Number(value))}><SelectTrigger aria-labelledby="report-period-label"><SelectValue /></SelectTrigger><SelectContent>{[7, 30, 90].map(value => <SelectItem key={value} value={String(value)}>Last {value} days</SelectItem>)}</SelectContent></Select></div>
       <Button onClick={() => window.print()}><Printer />Print / Save as PDF</Button>
     </div>
-    <header className="report-header"><span className="eyebrow">SUBSAFE · STAFF RECORDS · FICTIONAL DEMO</span><h1>Mesa Street Kitchen</h1><h2>Compliance report</h2><p><strong>Report period:</strong> {formatTime(start)} – {formatTime(end)} (last {days} days)</p><p><strong>Generated at:</strong> {formatTime(generatedAt)}{hydrated && ` · ${Intl.DateTimeFormat().resolvedOptions().timeZone}`}</p></header>
+    <header className="report-header"><span className="eyebrow">SUBSAFE · STAFF RECORDS{restaurant.is_demo ? ' · FICTIONAL DEMO' : ''}</span><h1>{restaurant.name}</h1><h2>Allergen swap report</h2><p><strong>Period:</strong> {formatTime(start)} – {formatTime(end)} (last {days} days)</p><p><strong>Generated:</strong> {formatTime(generatedAt)} · {restaurant.timezone}</p></header>
     <dl className="report-summary">
-      <div><dt>Substitutions logged</dt><dd>{summary.substitutions}</dd></div>
-      <div><dt>New allergens introduced</dt><dd>{summary.newAllergens}</dd><small>Distinct contained allergens</small></div>
-      <div><dt>Dishes affected</dt><dd>{summary.dishes}</dd><small>Distinct dishes across logs</small></div>
-      <div><dt>Staff-confirmed before publishing</dt><dd>{summary.confirmationPercent === null ? 'N/A' : `${summary.confirmationPercent}%`}</dd><small>{summary.substitutions ? 'Required confirmation at publish' : 'No swaps in this period'}</small></div>
+      <div><dt>Swaps logged</dt><dd>{summary.substitutions}</dd></div>
+      <div><dt>New allergens introduced</dt><dd>{summary.newAllergens}</dd><small>Distinct allergens</small></div>
+      <div><dt>Dishes affected</dt><dd>{summary.dishes}</dd></div>
+      <div><dt>Checked by staff before publishing</dt><dd>{summary.confirmationPercent === null ? 'N/A' : `${summary.confirmationPercent}%`}</dd><small>{summary.substitutions ? 'Required at publish' : 'No swaps in this period'}</small></div>
     </dl>
-    <section aria-label="Report substitution history"><h2>Substitution history</h2><p className="report-note">Active and reverted entries published in the selected period. Standard brands come from current ingredient records. Confirmation reflects the required staff attestation, not independent verification.</p>
-      <div className="report-table-scroll"><table className="report-log-table"><thead><tr>{['Time', 'Base ingredient', 'Standard brand', 'Substitute brand', 'Newly added allergens', 'Affected dishes', 'Status', 'Label photo'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{summary.entries.length ? summary.entries.map(log => {
+    <section aria-label="Swap history"><h2>Swap history</h2><p className="report-note">Swaps published in this period. “Checked by staff” records the confirmation every publish requires; it is not independent verification.</p>
+      <div className="report-table-scroll"><table className="report-log-table"><thead><tr>{['Time', 'Ingredient', 'Usual brand', 'Substitute', 'New allergens', 'Dishes', 'Status', 'Label photo'].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{summary.entries.length ? summary.entries.map(log => {
         const ingredient = data.ingredients.find(item => item.id === log.ingredient_id);
-        return <tr key={log.id}><td><time dateTime={log.created_at}>{formatTime(log.created_at)}</time><small>{log.source === 'DEMO_SAMPLE' ? 'Demo sample' : log.source === 'KNOWN_PRODUCT' ? 'Known product' : 'Photo scan'}</small></td><td>{ingredient?.name ?? 'Unavailable'}</td><td>{ingredient?.default_brand ?? 'Unavailable'}</td><td>{log.scanned_brand}</td><td>{log.newly_added_allergens.join(', ') || 'None added'}{log.may_contain_allergens.length > 0 && <small>May contain (separate): {log.may_contain_allergens.join(', ')}</small>}</td><td>{[...new Set(log.affected_menu_items)].map(id => items.find(item => item.id === id)?.name ?? id).join(', ') || 'None recorded'}</td><td>{log.status === 'ACTIVE' ? 'Active' : 'Reverted'}{log.reverted_at && <small>{formatTime(log.reverted_at)}</small>}</td><td>{log.photo_url ? <AuditPhoto path={log.photo_url} brand={log.scanned_brand} /> : 'No photo recorded'}</td></tr>;
-      }) : <tr><td colSpan={8}>No substitutions logged in this period.</td></tr>}</tbody></table></div>
+        return <tr key={log.id}><td><time dateTime={log.created_at}>{formatTime(log.created_at)}</time><small>{sourceLabel(log.source)}</small></td><td>{ingredient?.name ?? 'Removed'}</td><td>{ingredient?.default_brand ?? '—'}</td><td>{log.scanned_brand}</td><td>{log.newly_added_allergens.join(', ') || 'None'}{log.may_contain_allergens.length > 0 && <small>May contain: {log.may_contain_allergens.join(', ')}</small>}</td><td>{log.affected_menu_items.join(', ') || 'None'}</td><td>{log.status === 'ACTIVE' ? 'In use' : endedLabel(log.ended_reason)}{log.ended_at && <small>{formatTime(log.ended_at)}</small>}</td><td>{log.photo_url ? <AuditPhoto path={log.photo_url} brand={log.scanned_brand} /> : '—'}</td></tr>;
+      }) : <tr><td colSpan={8}>No swaps logged in this period.</td></tr>}</tbody></table></div>
     </section>
-    <div className="report-current-menu"><AllergenChart items={items} updated={formatTime(new Date(dataUpdatedAt))} /></div>
-    <footer className="report-footer"><p>Generated by SubSafe. Every entry was confirmed by staff against the physical label.</p><p className="report-note">Fictional demo, including sample entries. This report records staff confirmation; it does not certify safety, compliance, or absence of cross contact. The menu grid shows current records, not the historical menu for the report period.</p></footer>
+    <div className="report-current-menu"><AllergenChart name={restaurant.name} items={menu.items} updated={formatTime(new Date(dataUpdatedAt))} isDemo={restaurant.is_demo} /></div>
+    <footer className="report-footer"><p>Generated by SubSafe.</p><p className="report-note">This report records what staff confirmed. It does not certify safety, legal compliance or the absence of cross contact. The chart shows current records, not the menu as it was during the period.</p></footer>
   </article>;
 }

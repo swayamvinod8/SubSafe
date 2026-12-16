@@ -1,34 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { kitchenSummary, shiftBriefing, currentMenuUrl, type KitchenData } from "@/lib/kitchen-data";
+import { activeSwaps, dishesUsing, guestMenuUrl, kitchenSummary, shiftBriefing } from "@/lib/kitchen-data";
+import { data, ingredient, log } from "./fixtures";
 
-const ingredient = { id: "glaze", name: "House Teriyaki Glaze", category: "Sauces", default_brand: "Original", default_allergens: ["Soybeans"], active_brand: "Demo Brand B Teriyaki", active_allergens: ["Soybeans", "Sesame"], is_substituted: true, updated_at: "2026-11-23T12:00:00Z" };
-const log = { id: "swap", ingredient_id: "glaze", scanned_brand: "Demo Brand B Teriyaki", extracted_ingredients: "soybeans, sesame", detected_allergens: ["Soybeans", "Sesame"], may_contain_allergens: [], newly_added_allergens: ["Sesame"], affected_menu_items: ["Bowl", "Wings", "Rice", "Wraps"], photo_url: null, source: "DEMO_SAMPLE", status: "ACTIVE", created_at: "2026-11-23T12:00:00Z", reverted_at: null };
-const data: KitchenData = { ingredients: [ingredient], logs: [log], recipes: ["bowl", "wings", "rice", "wraps"].map(id => ({ ingredient_id: "glaze", menu_item_id: id })) };
-describe("Staff dashboard rules", () => {
-  it("counts one active teriyaki substitution and exactly four distinct dishes", () => {
-    const result = kitchenSummary(data, new Date("2026-11-23T12:00:00Z"));
-    expect(result.activeCount).toBe(1); expect(result.affectedCount).toBe(4);
+const tz = "America/Phoenix";
+const noon = new Date("2026-12-16T19:00:00Z"); // noon in Phoenix
+describe("Kitchen records", () => {
+  it("finds the dishes that use an ingredient", () => {
+    expect(dishesUsing(data, "glaze").map(d => d.name)).toEqual(["Teriyaki Chicken Bowl", "Crispy Glazed Wings"]);
   });
-  it("deduplicates impacts across active ingredients and excludes reverted logs", () => {
-    const result = kitchenSummary({ ...data, logs: [log, { ...log, id: "other", ingredient_id: "oil" }, { ...log, id: "old", ingredient_id: "bun", status: "REVERTED" }], recipes: [...data.recipes, { ingredient_id: "oil", menu_item_id: "bowl" }, { ingredient_id: "bun", menu_item_id: "burger" }] }, new Date());
-    expect(result.activeCount).toBe(2); expect(result.affectedCount).toBe(4);
+  it("counts active swaps and distinct affected dishes, ignoring ended swaps", () => {
+    const summary = kitchenSummary({ ...data, logs: [log, { ...log, id: "old", status: "ENDED" }] }, tz, noon);
+    expect(summary.activeCount).toBe(1);
+    expect(summary.affectedCount).toBe(2);
   });
-  it("counts only published PHOTO logs in the current local day, including reverted scans", () => {
-    const now = new Date(2026, 10, 23, 12);
-    const summary = kitchenSummary({ ...data, logs: [
-      { ...log, source: "PHOTO", created_at: new Date(2026, 10, 23, 0).toISOString(), status: "REVERTED" },
-      { ...log, source: "PHOTO", created_at: new Date(2026, 10, 22, 23, 59).toISOString() },
-      { ...log, source: "PHOTO", created_at: new Date(2026, 10, 24, 0).toISOString() },
-      { ...log, source: "DEMO_SAMPLE", created_at: now.toISOString() },
-    ] }, now);
-    expect(summary.scansToday).toBe(1);
+  it("counts deliveries checked on the kitchen's own day", () => {
+    const logs = [log, { ...log, id: "late", created_at: "2026-12-17T06:30:00Z" }, { ...log, id: "yesterday", created_at: "2026-12-15T12:00:00Z" }];
+    // 06:30 UTC on the 17th is still 11:30 PM on the 16th in Phoenix.
+    expect(kitchenSummary({ ...data, logs }, tz, noon).checksToday).toBe(2);
   });
-  it("briefs the actual brand, newly added Sesame, and four recipe-linked dishes", () => {
-    expect(shiftBriefing(data)).toContain("Demo Brand B Teriyaki adds Sesame. Review 4 affected dishes (House Teriyaki Glaze) and notify staff before service.");
-    expect(shiftBriefing({ ...data, logs: [{ ...log, status: "REVERTED" }] })).toBe("");
+  it("asks for a daily check on swaps not confirmed today", () => {
+    expect(kitchenSummary(data, tz, noon).needsCheck).toHaveLength(0);
+    expect(kitchenSummary(data, tz, new Date("2026-12-17T19:00:00Z")).needsCheck).toHaveLength(1);
   });
-  it("builds the QR destination from any current site origin, never a fixed preview URL", () => {
-    expect(currentMenuUrl("https://restaurant.example")).toBe("https://restaurant.example/menu");
-    expect(currentMenuUrl("http://localhost:8080")).toBe("http://localhost:8080/menu");
+  it("lists ingredients whose allergens nobody has confirmed", () => {
+    expect(kitchenSummary({ ...data, ingredients: [{ ...ingredient, allergens_unverified: true }] }, tz, noon).unverified).toHaveLength(1);
+  });
+  it("writes a briefing with the brand, the new allergen and the dishes", () => {
+    expect(shiftBriefing(data, tz, noon)).toBe("House Teriyaki Glaze: now Demo Brand B Teriyaki, adds Sesame. Dishes: Teriyaki Chicken Bowl, Crispy Glazed Wings.");
+    expect(shiftBriefing({ ...data, logs: [{ ...log, status: "ENDED" }] }, tz, noon)).toBe("");
+    expect(activeSwaps(data, tz, noon)[0]?.attention.daysLeft).toBe(7);
+  });
+  it("builds the QR link from the current site and the restaurant's slug", () => {
+    expect(guestMenuUrl("https://subsafe.example", "mesa-street-kitchen")).toBe("https://subsafe.example/r/mesa-street-kitchen");
   });
 });

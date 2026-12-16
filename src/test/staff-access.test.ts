@@ -1,25 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
-import { hasStaffAccess, requireStaffAccess } from '@/lib/staff-access';
+import { friendlyError, memberRole, requireRole } from '@/lib/staff-access';
 
-type StaffClient = Parameters<typeof hasStaffAccess>[0];
+type Client = Parameters<typeof memberRole>[0];
 function client(data: unknown, error: unknown = null) {
   const rpc = vi.fn().mockResolvedValue({ data, error });
-  return { value: { rpc } as unknown as StaffClient, rpc };
+  return { value: { rpc } as unknown as Client, rpc };
 }
-
-describe('Approved staff access', () => {
-  it('permits explicitly approved staff', async () => {
-    const approved = client(true);
-    await expect(requireStaffAccess(approved.value)).resolves.toBeUndefined();
-    expect(approved.rpc).toHaveBeenCalledWith('has_staff_access');
+const rid = '00000000-0000-4000-8000-0000000000aa';
+describe('Restaurant roles', () => {
+  it('asks the database for the role in this restaurant', async () => {
+    const c = client('manager');
+    expect(await memberRole(c.value, rid)).toBe('manager');
+    expect(c.rpc).toHaveBeenCalledWith('member_role', { p_restaurant_id: rid });
   });
-  it('rejects signed-in accounts without a staff role', async () => {
-    await expect(requireStaffAccess(client(false).value)).rejects.toThrow('Approved staff access required.');
+  it('treats errors and missing roles as no access', async () => {
+    expect(await memberRole(client('owner', { message: 'down' }).value, rid)).toBeNull();
+    await expect(requireRole(client(null).value, rid)).rejects.toThrow('You do not have access');
   });
-  it('denies access when role verification fails', async () => {
-    expect(await hasStaffAccess(client(true, { message: 'Unavailable' }).value)).toBe(false);
+  it('limits manager-only actions to owners and managers', async () => {
+    await expect(requireRole(client('staff').value, rid, ['owner', 'manager'])).rejects.toThrow();
+    await expect(requireRole(client('owner').value, rid, ['owner', 'manager'])).resolves.toBe('owner');
   });
-  it('does not grant access for a missing role result', async () => {
-    expect(await hasStaffAccess(client(null).value)).toBe(false);
+  it('shows only messages the database wrote for people', () => {
+    expect(friendlyError({ code: 'P0001', message: 'End the existing active swap first' }, 'fallback')).toBe('End the existing active swap first');
+    expect(friendlyError({ code: '23505', message: 'duplicate key value violates…' }, 'fallback')).toBe('fallback');
+    expect(friendlyError(null, 'fallback')).toBe('fallback');
   });
 });

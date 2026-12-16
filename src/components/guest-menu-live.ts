@@ -3,14 +3,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { menuPollInterval } from "@/lib/guest-allergens";
 
-export function useGuestMenuLive() {
+// Listens for this restaurant's menu changes; polls as a backup while the live connection is down.
+export function useGuestMenuLive(restaurantId: string | undefined, slug: string) {
   const queryClient = useQueryClient();
   const [live, setLive] = useState(false);
   useEffect(() => {
+    if (!restaurantId) return;
     let closed = false;
     let poll: ReturnType<typeof setInterval> | undefined;
     const refresh = () => {
-      if (!closed) void queryClient.invalidateQueries({ queryKey: ["guest-menu"] });
+      if (!closed) void queryClient.invalidateQueries({ queryKey: ["guest-menu", slug] });
     };
     const fallback = () => {
       if (closed) return;
@@ -18,7 +20,7 @@ export function useGuestMenuLive() {
       poll ??= setInterval(refresh, menuPollInterval);
     };
     fallback();
-    const channel = supabase.channel("guest-menu", { config: { private: false } })
+    const channel = supabase.channel(`guest-menu:${restaurantId}`, { config: { private: false } })
       .on("broadcast", { event: "menu_changed" }, refresh)
       .subscribe((status) => {
         if (closed) return;
@@ -26,7 +28,7 @@ export function useGuestMenuLive() {
           if (poll) clearInterval(poll);
           poll = undefined;
           setLive(true);
-          refresh(); // Catch changes between initial read and subscription/reconnection.
+          refresh(); // Catch changes between the first read and the subscription.
         } else {
           fallback();
         }
@@ -41,6 +43,6 @@ export function useGuestMenuLive() {
       window.removeEventListener("online", refresh);
       void supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, restaurantId, slug]);
   return live;
 }

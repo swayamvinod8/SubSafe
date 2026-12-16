@@ -17,8 +17,16 @@ export function reportSummary(logs: AuditLog[], start: Date, end: Date) {
     substitutions: entries.length,
     newAllergens: new Set(entries.flatMap(log => log.newly_added_allergens)).size,
     dishes: new Set(entries.flatMap(log => log.affected_menu_items)).size,
-    // All logs come from the staff-authorized transaction requiring checked=true.
-    // This records the required attestation, not independent physical verification.
+    ended: entries.filter(log => log.status === 'ENDED').length,
+    // Every swap is published through the database function that requires checked=true.
+    // This records the staff attestation, not independent physical verification.
     confirmationPercent: entries.length ? 100 : null,
   };
+}
+
+export function sourceLabel(source: string) {
+  return source === 'PHOTO' ? 'Label photo' : source === 'BARCODE' ? 'Barcode' : source === 'KNOWN_PRODUCT' ? 'Saved product' : source === 'DEMO_SAMPLE' ? 'Demo sample' : source;
+}
+export function endedLabel(reason: string | null) {
+  return reason === 'REVERTED' ? 'Back to usual brand' : reason === 'RAN_OUT' ? 'Ran out' : reason === 'AUTO_EXPIRED' ? 'Ended automatically' : 'Ended';
 }

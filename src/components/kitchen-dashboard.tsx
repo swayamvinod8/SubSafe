@@ -1,104 +1,88 @@
-import { useState, useEffect, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { Copy, Check, RefreshCw, RotateCcw, ArrowRight, History, ClipboardList, FileText } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { AlertTriangle, ArrowRight, Check, ClipboardList, Copy, FileText, History, Monitor, RefreshCw, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from "@/components/ui/alert-dialog";
-import { AllergenTags } from "@/components/subsafe-shell";
+import { AllergenTags, useRestaurant } from "@/components/subsafe-shell";
 import { MenuQr } from "@/components/menu-qr";
 import { AuditPhoto } from "@/components/audit-photo";
-import { kitchenSummary, shiftBriefing, type AuditLog } from "@/lib/kitchen-data";
-import { inventoryQuery, affectedDishCount } from "@/lib/subsafe";
-import { revertSubstitution } from "@/lib/analyze-label.functions";
-import { ProductLibraryKpi } from './product-library-kpi';
-import { ProductLibraryBoundary } from './product-library-boundary';
+import { SwapCheckin } from "@/components/swap-checkin";
+import { kitchenSummary, shiftBriefing } from "@/lib/kitchen-data";
+import { endedLabel, sourceLabel } from "@/lib/compliance-report";
+import { instantMatchPercent } from "@/lib/product-library";
+import { inventoryQuery, networkQuery, productLibraryQuery } from "@/lib/subsafe";
 import { LocalTime } from './local-time';
-import { WorkspaceSkeleton } from './workspace-skeleton';
 import { useFeedbackToast } from './use-feedback-toast';
 
 export function KitchenDashboard() {
-  const { data, dataUpdatedAt, refetch, isFetching, isRefetchError } = useSuspenseQuery({ ...inventoryQuery, refetchInterval: 10_000 });
-  const client = useQueryClient();
-  const revert = useServerFn(revertSubstitution);
+  const { restaurant, canEdit } = useRestaurant();
+  const { data, refetch, isFetching, isRefetchError } = useSuspenseQuery({ ...inventoryQuery(restaurant.id), refetchInterval: 15_000 });
+  const library = useQuery(productLibraryQuery(restaurant.id));
+  const network = useQuery({ ...networkQuery(restaurant.id), enabled: Boolean(restaurant.distributor_route), refetchInterval: 30_000 });
   const [now, setNow] = useState(() => new Date());
-  const [confirm, setConfirm] = useState<AuditLog | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
-  useFeedbackToast(error || (isRefetchError ? 'Kitchen records could not be refreshed. Check your connection before acting on the briefing.' : copyError ? 'Clipboard access failed. Select and copy the briefing text instead.' : ''), message);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-  const summary = kitchenSummary(data, now);
-  const briefing = shiftBriefing(data);
+  useFeedbackToast(isRefetchError ? 'Kitchen records could not be refreshed. Check your connection before briefing the team.' : '');
+  useEffect(() => { const timer = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(timer); }, []);
+  const summary = kitchenSummary(data, restaurant.timezone, now);
+  const briefing = shiftBriefing(data, restaurant.timezone, now);
   useEffect(() => { setCopied(false); }, [briefing]);
-  const base = data.ingredients.find(i => i.id === confirm?.ingredient_id);
-  async function confirmRevert() {
-    if (!confirm || busy) return;
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const result = await revert({ data: { ingredientId: confirm.ingredient_id } });
-      if (!result.ok) { setError(result.error); await refetch(); return; }
-      setConfirm(null);
-      await Promise.all([client.invalidateQueries({ queryKey: ["staff-inventory"] }), client.invalidateQueries({ queryKey: ["guest-menu"] })]);
-      setMessage("Standard brand restored. The audit record is retained as REVERTED.");
-    } catch { setError("The revert could not be confirmed. Refresh the records before retrying."); }
-    finally { setBusy(false); }
-  }
+  const openAlerts = (network.data?.alerts ?? []).filter(a => !a.resolved_at && a.from_restaurant_id !== restaurant.id && !(network.data?.acks ?? []).some(ack => ack.alert_id === a.id && ack.restaurant_id === restaurant.id));
+  const stats = library.data?.stats;
+
   return <div className="kitchen-dashboard">
-    <div className="kitchen-report-link"><Button variant="outline" asChild><Link to="/kitchen/network"><ArrowRight />Chain view</Link></Button><Button variant="outline" asChild><Link to="/kitchen/report" search={{ days: 7 }}><FileText />Compliance report</Link></Button></div>
-    <div className="kitchen-refresh-bar"><span>{isRefetchError ? "Connection not verified · Records may be outdated" : isFetching ? "Checking current records…" : "Last read successful"}</span><Button variant="outline" size="sm" disabled={isFetching || busy} onClick={() => { setMessage(""); void refetch(); }}><RefreshCw className={isFetching ? "loading-spin" : ""} />Refresh records</Button></div>
-    {isRefetchError && <p className="workflow-error" role="alert">Could not refresh kitchen records. Check your connection before acting on this briefing.</p>}
+    <div className="ss-quick-links">
+      <Button asChild><Link to="/app/$slug/board" params={{ slug: restaurant.slug }}><Monitor />Open pre-shift board</Link></Button>
+      <Button variant="outline" asChild><Link to="/app/$slug/report" params={{ slug: restaurant.slug }} search={{ days: 7 }}><FileText />Allergen report</Link></Button>
+      {restaurant.distributor_route && <Button variant="outline" asChild><Link to="/app/$slug/network" params={{ slug: restaurant.slug }}><Truck />Route alerts{openAlerts.length > 0 && <span className="ss-badge-count">{openAlerts.length}</span>}</Link></Button>}
+      <Button variant="ghost" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={isFetching ? "loading-spin" : ""} />Refresh</Button>
+    </div>
+
     <dl className="kitchen-summary-strip">
-      <ProductLibraryBoundary fallback={<div><dt>Product library</dt><dd className="refresh-time">Unavailable</dd></div>}><Suspense fallback={<div><dt>Product library</dt><dd><WorkspaceSkeleton compact label="Loading product library" /></dd></div>}><ProductLibraryKpi /></Suspense></ProductLibraryBoundary>
-      <div><dt>Active substitutions</dt><dd>{summary.activeCount}</dd></div>
-      <div><dt>Distinct dishes affected</dt><dd>{summary.affectedCount}</dd></div>
-      <div><dt>Scans logged today</dt><dd>{summary.scansToday}</dd><small>Published PHOTO records · Local day</small></div>
-      <div><dt>Last successful refresh</dt><dd className="refresh-time">{dataUpdatedAt ? <LocalTime value={dataUpdatedAt} /> : "Not verified"}</dd></div>
+      <div><dt>Swaps in use</dt><dd>{summary.activeCount}</dd></div>
+      <div><dt>Dishes affected</dt><dd>{summary.affectedCount}</dd></div>
+      <div><dt>Deliveries checked today</dt><dd>{summary.checksToday}</dd></div>
+      <div><dt>Instant matches</dt><dd>{stats ? `${instantMatchPercent(stats.aiScans, stats.instantMatches)}%` : "—"}</dd><small>{stats ? `${stats.productCount} products in the shared library` : "Shared product library"}</small></div>
     </dl>
-    {message && <p className="notice" role="status"><Check />{message}</p>}
-    {error && <p className="workflow-error" role="alert">{error}</p>}
+
+    {(summary.needsCheck.length > 0 || openAlerts.length > 0 || summary.unverified.length > 0) && <section className="ss-attention" aria-labelledby="attention-heading">
+      <h2 id="attention-heading"><AlertTriangle size={18} aria-hidden="true" />Needs attention</h2>
+      {summary.needsCheck.map(s => <SwapCheckin key={s.log.id} log={s.log} ingredientName={s.ingredient?.name ?? "Ingredient"} attention={s.attention} />)}
+      {openAlerts.map(a => <div key={a.id} className="ss-checkin">
+        <p className="ss-checkin-question"><Truck size={16} aria-hidden="true" /><span><strong>Heads-up from your route:</strong> {a.product_name} ({a.base_ingredient}) adds {a.new_allergens.join(", ")}. Check today’s delivery.</span></p>
+        <div className="ss-checkin-actions"><Button size="sm" variant="outline" asChild><Link to="/app/$slug/network" params={{ slug: restaurant.slug }}>Review alert<ArrowRight /></Link></Button></div>
+      </div>)}
+      {summary.unverified.length > 0 && <div className="ss-checkin">
+        <p className="ss-checkin-question"><AlertTriangle size={16} aria-hidden="true" /><span><strong>{summary.unverified.length} {summary.unverified.length === 1 ? "ingredient has" : "ingredients have"} no confirmed allergens yet:</strong> {summary.unverified.map(i => i.name).join(", ")}.</span></p>
+        {canEdit && <div className="ss-checkin-actions"><Button size="sm" variant="outline" asChild><Link to="/app/$slug/menu" params={{ slug: restaurant.slug }}>Fill them in<ArrowRight /></Link></Button></div>}
+      </div>}
+    </section>}
+
     <div className="kitchen-shift-layout">
       <section className="kitchen-briefing" aria-label="Pre-shift briefing">
-        <div className="section-heading"><div><ClipboardList size={20} /><h2>Pre-shift briefing</h2></div><Button variant="outline" size="sm" disabled={!briefing || isRefetchError} onClick={async () => {
-          try { await navigator.clipboard.writeText(briefing); setCopied(true); setCopyError(false); }
-          catch { setCopyError(true); }
-        }}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy briefing"}</Button></div>
-        {summary.activeLogs.length ? summary.activeLogs.map(log => {
-          const ingredient = data.ingredients.find(i => i.id === log.ingredient_id);
-          const text = shiftBriefing({ ...data, logs: [log] });
-          return <article className="shift-update" key={log.id}>
-            <div className="shift-update-heading"><span className="eyebrow">{ingredient?.name ?? "Ingredient unavailable"}</span><span className="audit-status active">ACTIVE</span></div>
-            <p>{text}</p><AllergenTags values={log.newly_added_allergens} />
-            <Button variant="outline" disabled={busy || isRefetchError} onClick={() => { setConfirm(log); setError(""); }}><RotateCcw />Revert to Standard Brand</Button>
-          </article>;
-        }) : <div className="briefing-empty"><ClipboardList size={28} /><h3>No active swaps today</h3><p>No ingredient substitutions are currently active. New updates will appear here.</p></div>}
-        {copyError && <p role="alert" className="text-destructive">Clipboard access failed. Select and copy the briefing text instead.</p>}
+        <div className="section-heading"><div><ClipboardList size={20} /><h2>Pre-shift briefing</h2></div>
+          <Button variant="outline" size="sm" disabled={!briefing || isRefetchError} onClick={async () => {
+            try { await navigator.clipboard.writeText(briefing); setCopied(true); } catch { setCopied(false); }
+          }}>{copied ? <Check /> : <Copy />}{copied ? "Copied" : "Copy for group chat"}</Button></div>
+        {summary.swaps.length ? summary.swaps.map(({ log, ingredient, dishes, attention }) => <article className="shift-update" key={log.id}>
+          <div className="shift-update-heading"><span className="eyebrow">{ingredient?.name ?? "Ingredient"}</span><span className="audit-status active">{attention.daysLeft === null ? "IN USE" : attention.overdue ? "PAST END DATE" : "IN USE"}</span></div>
+          <p><strong>Now {log.scanned_brand}.</strong> {log.newly_added_allergens.length ? `Adds ${log.newly_added_allergens.join(", ")}.` : "No new allergens."} {dishes.length ? `Dishes: ${dishes.map(d => d.name).join(", ")}.` : ""}</p>
+          {log.newly_added_allergens.length > 0 && <AllergenTags values={log.newly_added_allergens} />}
+          {log.may_contain_allergens.length > 0 && <small>Separate “may contain” warning: {log.may_contain_allergens.join(", ")}</small>}
+        </article>) : <div className="briefing-empty"><ClipboardList size={28} /><h3>No swaps today</h3><p>Every ingredient is the usual brand. Swaps logged at the dock show up here.</p></div>}
       </section>
-      <MenuQr />
+      <MenuQr slug={restaurant.slug} />
     </div>
-    <section className="inventory-section">
-      <div className="section-heading"><h2>Current ingredient records</h2><Button variant="outline" asChild><Link to="/dock">Receiving dock<ArrowRight /></Link></Button></div>
-      <div className="inventory-table"><div className="inventory-row table-header"><span>Ingredient / current brand</span><span>Current allergens</span><span>Recipe links</span></div>{data.ingredients.map(i => <div className="inventory-row" key={i.id}><div><strong>{i.name}</strong><span>{i.active_brand}</span><span className={i.is_substituted ? "changed-label" : "original-label"}>{i.is_substituted ? "Substituted" : "Standard brand"}</span></div><AllergenTags values={i.active_allergens} /><span>{affectedDishCount(i.id, data.recipes)} dishes</span></div>)}</div>
-    </section>
-    <section className="inventory-section" aria-label="Substitution audit log">
-      <div className="section-heading"><div><History size={20} /><h2>Substitution audit log</h2></div><span className="subtle-badge">{data.logs.length} RECORDS</span></div>
-      {data.logs.length ? <div className="audit-table-wrap"><table className="audit-table"><thead><tr><th>Timestamp</th><th>Ingredient / replacement brand</th><th>New allergens</th><th>Affected dishes</th><th>Source</th><th>Status</th><th>Label photo</th></tr></thead><tbody>{data.logs.map(log => <tr key={log.id}>
-        <td><LocalTime value={log.created_at} />{log.reverted_at && <small>Reverted <LocalTime value={log.reverted_at} /></small>}</td>
-        <td><strong>{data.ingredients.find(i => i.id === log.ingredient_id)?.name ?? "Ingredient unavailable"}</strong><span>{log.scanned_brand}</span></td>
-        <td>{log.newly_added_allergens.length ? <AllergenTags values={log.newly_added_allergens} /> : <span>None added</span>}{log.may_contain_allergens.length > 0 && <small>May contain (separate): {log.may_contain_allergens.join(", ")}</small>}</td>
-        <td>{new Set(log.affected_menu_items).size}</td><td><span className="audit-source">{log.source}</span></td><td><span className={`audit-status ${log.status === "ACTIVE" ? "active" : "reverted"}`}>{log.status}</span></td>
+
+    <section className="inventory-section" aria-label="Swap history">
+      <div className="section-heading"><div><History size={20} /><h2>Swap history</h2></div><span className="subtle-badge">{data.logs.length} {data.logs.length === 1 ? "RECORD" : "RECORDS"}</span></div>
+      {data.logs.length ? <div className="audit-table-wrap"><table className="audit-table"><thead><tr><th>When</th><th>Ingredient / brand</th><th>New allergens</th><th>Dishes</th><th>How</th><th>Status</th><th>Photo</th></tr></thead><tbody>{data.logs.slice(0, 50).map(log => <tr key={log.id}>
+        <td><LocalTime value={log.created_at} />{log.ended_at && <small>Ended <LocalTime value={log.ended_at} /></small>}</td>
+        <td><strong>{data.ingredients.find(i => i.id === log.ingredient_id)?.name ?? "Ingredient removed"}</strong><span>{log.scanned_brand}</span></td>
+        <td>{log.newly_added_allergens.length ? <AllergenTags values={log.newly_added_allergens} /> : <span>None</span>}{log.may_contain_allergens.length > 0 && <small>May contain: {log.may_contain_allergens.join(", ")}</small>}</td>
+        <td>{log.affected_menu_items.length}</td><td><span className="audit-source">{sourceLabel(log.source)}</span></td>
+        <td><span className={`audit-status ${log.status === "ACTIVE" ? "active" : "reverted"}`}>{log.status === "ACTIVE" ? "In use" : endedLabel(log.ended_reason)}</span></td>
         <td>{log.source === "PHOTO" && log.photo_url ? <AuditPhoto path={log.photo_url} brand={log.scanned_brand} /> : <span>—</span>}</td>
-      </tr>)}</tbody></table></div> : <div className="history-empty"><History /><h3>No substitutions logged</h3><p>Published label scans and demo substitutions will appear here.</p></div>}
+      </tr>)}</tbody></table></div> : <div className="history-empty"><History /><h3>No swaps logged yet</h3><p>Every swap checked at the dock is kept here with who published it and when.</p></div>}
     </section>
-    <AlertDialog open={Boolean(confirm)} onOpenChange={open => { if (!open && !busy) setConfirm(null); }}>
-      <AlertDialogContent className="kitchen-revert-dialog"><AlertDialogHeader><AlertDialogTitle>Revert to Standard Brand?</AlertDialogTitle><AlertDialogDescription>Restore {base?.name ?? "this ingredient"} to {base?.default_brand ?? "its standard brand"}, with default allergens: {base?.default_allergens.join(", ") || "none listed"}. The current substitution will be marked REVERTED; its audit history will remain.</AlertDialogDescription></AlertDialogHeader>
-        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel><Button variant="destructive" disabled={busy} onClick={confirmRevert}><RotateCcw />{busy ? "Reverting…" : "Confirm revert"}</Button></AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   </div>;
 }

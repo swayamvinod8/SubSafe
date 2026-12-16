@@ -4,14 +4,22 @@ import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
 
-// Match routes without running loaders or rendering: loaders may need a server or
-// network the test run lacks, and jsdom never loads the stylesheets React waits on.
+// Match routes without running loaders or rendering.
 describe("App routing", () => {
-  it("matches a page for / instead of falling back to not found", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-
-    const matches = router.matchRoutes("/");
-
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+  const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+  const leaf = (path: string) => router.matchRoutes(path).at(-1)?.routeId;
+  it("matches every page instead of falling back to not found", () => {
+    for (const path of ["/", "/login", "/signup", "/onboarding", "/app", "/r/mesa-street-kitchen", "/app/mesa-street-kitchen/dock", "/app/mesa-street-kitchen/kitchen", "/app/mesa-street-kitchen/board", "/app/mesa-street-kitchen/menu", "/app/mesa-street-kitchen/team", "/app/mesa-street-kitchen/report", "/app/mesa-street-kitchen/network"]) {
+      expect(leaf(path), path).not.toBe(rootRouteId);
+    }
+  });
+  it("keeps the hackathon links working", () => {
+    expect(leaf("/menu")).toBe("/menu");
+    expect(leaf("/dock")).toBe("/dock");
+    expect(leaf("/kitchen")).toBe("/kitchen/");
+    expect(leaf("/kitchen/report")).toBe("/kitchen/$");
+  });
+  it("puts staff pages inside the restaurant access check", () => {
+    expect(router.matchRoutes("/app/x/dock").map(m => m.routeId)).toContain("/app/$slug");
   });
 });

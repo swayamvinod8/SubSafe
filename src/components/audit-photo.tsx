@@ -4,7 +4,7 @@ import { Skeleton } from './ui/skeleton';
 
 export function AuditPhoto({ path, brand }: { path: string; brand: string }) {
   const { data, isError } = useQuery({
-    queryKey: ["staff-audit-photo", path],
+    queryKey: ["staff", "audit-photo", path],
     queryFn: async () => {
       const result = await supabase.storage.from("label-photos").createSignedUrl(path, 120);
       if (result.error) throw new Error("Photo access unavailable");

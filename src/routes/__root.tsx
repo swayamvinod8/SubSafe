@@ -17,7 +17,6 @@ import { WorkspaceSkeleton } from '@/components/workspace-skeleton';
 import { useFeedbackToast } from '@/components/use-feedback-toast';
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
   return (
@@ -44,9 +43,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -81,26 +77,22 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
+    // Each content route, / included, sets its own head().
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "SubSafe · Restaurant allergen workspace" },
+      { title: "SubSafe · Live allergen menus for restaurants" },
       {
         name: "description",
-        content: "Connected ingredient and menu allergen records for Mesa Street Kitchen.",
+        content: "Catch supplier brand swaps at the back door and keep every guest allergen menu current.",
       },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "SubSafe · Restaurant allergen workspace" },
+      { property: "og:title", content: "SubSafe · Live allergen menus for restaurants" },
       {
         property: "og:description",
-        content: "Connected ingredient and menu allergen records for Mesa Street Kitchen.",
+        content: "Catch supplier brand swaps at the back door and keep every guest allergen menu current.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -138,8 +130,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const [staff, setStaff] = useState<{ email: string | null; ready: boolean; error?: string }>({
+  const [staff, setStaff] = useState<{ email: string | null; userId: string | null; ready: boolean; error?: string }>({
     email: null,
+    userId: null,
     ready: false,
   });
   useFeedbackToast(staff.error);
@@ -149,33 +142,30 @@ function RootComponent() {
     const refresh = async () => {
       const current = ++revision;
       try {
-        const email = await withStaffDeadline(async () => {
+        const user = await withStaffDeadline(async () => {
           const { data, error } = await supabase.auth.getUser();
           if (error && error.name !== 'AuthSessionMissingError') throw error;
-          if (!data.user) return null;
-          const role = await supabase.rpc('has_staff_access');
-          if (role.error) throw role.error;
-          return role.data === true ? data.user.email ?? null : null;
+          return data.user;
         });
         if (!alive || current !== revision) return;
-        setStaff({ email, ready: true });
-        if (!email) queryClient.removeQueries({ queryKey: ['staff-inventory'] });
+        setStaff({ email: user?.email ?? null, userId: user?.id ?? null, ready: true });
+        if (!user) queryClient.removeQueries({ queryKey: ['staff'] });
       } catch {
         if (!alive || current !== revision) return;
-        setStaff({ email: null, ready: true, error: staffCheckError });
-        queryClient.removeQueries({ queryKey: ['staff-inventory'] });
+        setStaff({ email: null, userId: null, ready: true, error: staffCheckError });
+        queryClient.removeQueries({ queryKey: ['staff'] });
       }
     };
     const { data: subscription } = supabase.auth.onAuthStateChange((event) => {
       if (!["SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) return;
       if (event === "SIGNED_OUT") {
         ++revision;
-        setStaff({ email: null, ready: true });
-        queryClient.removeQueries({ queryKey: ['staff-inventory'] });
+        setStaff({ email: null, userId: null, ready: true });
+        queryClient.removeQueries({ queryKey: ['staff'] });
       }
       else {
         queueMicrotask(() => { void refresh(); });
-        void queryClient.invalidateQueries();
+        void queryClient.invalidateQueries({ queryKey: ['staff'] });
       }
       void router.invalidate();
     });

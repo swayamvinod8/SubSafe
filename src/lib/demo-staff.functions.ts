@@ -2,13 +2,15 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 
-// This intentionally public sign-in is limited to one pre-provisioned demo user.
-// It never provisions accounts, grants roles, or accepts caller-supplied identity.
+// Signs in the shared demo account. That account only has the "demo" role in the demo
+// restaurants: it can publish fixed samples and saved products, never its own text, photos,
+// AI readings, menu edits or invites, and the demo is reset every night.
 export const signInDemoStaff = createServerFn({ method: 'POST' }).handler(async () => {
   const url = process.env['SUPABASE_URL'];
   const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  const email = process.env['SUBSAFE_DEMO_STAFF_EMAIL'] || 'demo.staff@subsafe.demo';
   const password = process.env['SUBSAFE_DEMO_STAFF_PASSWORD'];
-  const failure = { ok: false as const, error: 'Demo staff sign-in is unavailable. Please try again or use your staff account.' };
+  const failure = { ok: false as const, error: 'The demo is unavailable right now. Please try again later.' };
   if (!url || !key || !password) return failure;
   const client = createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -20,10 +22,8 @@ export const signInDemoStaff = createServerFn({ method: 'POST' }).handler(async 
     } },
   });
   try {
-    const { data, error } = await client.auth.signInWithPassword({ email: 'demo.staff@subsafe.demo', password });
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
     if (error || !data.session) return failure;
-    const role = await client.rpc('has_staff_access');
-    if (role.error || role.data !== true) return failure;
     return { ok: true as const, session: { access_token: data.session.access_token, refresh_token: data.session.refresh_token } };
   } catch { return failure; }
 });
