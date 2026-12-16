@@ -30,7 +30,7 @@ The free Supabase email sender only allows a few emails an hour. Before you shar
 
 ## 3. Create the demo account
 
-The "Try the demo" button signs everyone into one shared account. That account only gets the `demo` role in the four demo restaurants. In the demo it can publish the fixed sample labels and saved barcodes, but it can't type its own label text, upload photos, use AI readings, edit menus or invite anyone. The demo resets every night.
+The `/demo` page has a button that signs everyone into one shared account. That account only gets the `demo` role in the four demo restaurants. In the demo it can publish the fixed sample labels and saved barcodes, but it can't type its own label text, upload photos, use AI readings, edit menus or invite anyone. The demo resets every night.
 
 1. **Authentication → Users → Add user → Create new user.** Email `demo.staff@subsafe.demo`, a long random password, and tick **Auto Confirm User**.
 2. Copy the new user's ID, then run this in the SQL editor:
@@ -91,8 +91,10 @@ bun run build
 
 ## 7. Try it end to end
 
-1. Open `/r/mesa-street-kitchen?allergies=Sesame` on your phone. Everything with teriyaki glaze shows as safe.
-2. On a laptop, click **Try the demo**. Pick **House Teriyaki Glaze**, type barcode `000000100017` (or use the demo sample), tick the label checkbox and publish.
+Open `/demo` on a laptop. It walks you through this:
+
+1. Scan its QR code with your phone to open the guest menu with a sesame allergy picked. Everything with teriyaki glaze shows as safe.
+2. On the laptop, click **Open the receiving dock**. Pick **House Teriyaki Glaze**, type barcode `000000100017` (or use the demo sample), tick the label checkbox and publish.
 3. The phone updates within a second: the teriyaki dishes now say "Not safe: contains Sesame", with a "Changed today" banner.
 4. Open **Kitchen**. The swap is in the briefing, and **Open pre-shift board** shows it in large type.
 5. Open the Scottsdale demo restaurant from the account menu. **Route alerts** has a heads-up from Tempe.

@@ -1874,11 +1874,11 @@ h3 {
   --ss-paper: oklch(0.98 0.006 80);
 }
 .ss-demo-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 24px; background: var(--amber-soft); color: var(--amber); font-size: 13px; }
-.ss-demo-banner a { color: inherit; font-weight: 700; text-decoration: underline; margin-left: auto; }
+.ss-demo-banner-links { display: flex; gap: 16px; margin-left: auto; }
+.ss-demo-banner a { color: inherit; font-weight: 700; text-decoration: underline; }
 .ss-role-tag { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted-foreground); border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
 .ss-account-button { max-width: 240px; }
 .ss-account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ss-signin-demo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted-foreground); }
 .ss-note { background: var(--ss-safe-soft); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
 .ss-slug-input { display: flex; align-items: center; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
 .ss-slug-input span { padding-left: 10px; color: var(--muted-foreground); font-size: 14px; }
@@ -2163,5 +2163,34 @@ h3 {
 }
 @media screen and (max-width: 640px) {
   .ss-demo-banner { display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 10px 16px; }
-  .ss-demo-banner a { grid-column: 2; margin-left: 0; }
+  .ss-demo-banner-links { grid-column: 2; margin-left: 0; }
+}
+
+/* Demo page */
+.ss-demo-ribbon { display: flex; justify-content: center; align-items: center; gap: 6px; background: var(--amber-soft); color: var(--amber); font-weight: 600; }
+.ss-home-nav nav a { display: inline-flex; align-items: center; gap: 4px; }
+.ss-demo-hero { padding-bottom: 12px; }
+.ss-demo-hero h1 { font-family: Georgia, serif; font-weight: 500; font-size: clamp(34px, 4.5vw, 54px); line-height: 1.1; margin: 8px 0 16px; max-width: 820px; text-wrap: balance; }
+.ss-demo-steps { display: grid; gap: 16px; padding-top: 16px; }
+.ss-demo-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+.ss-demo-step h2 { display: flex; align-items: center; gap: 8px; font-family: var(--font-heading); font-size: 20px; font-weight: 800; margin: 2px 0 8px; }
+.ss-demo-step p { font-size: 15px; line-height: 1.6; color: var(--muted-foreground); margin: 0 0 14px; max-width: 680px; }
+.ss-demo-step p strong { color: var(--foreground); }
+.ss-demo-step code, .ss-demo-table code { background: var(--ink-soft); border-radius: 4px; padding: 1px 6px; font-size: 0.95em; color: var(--foreground); }
+.ss-demo-num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-weight: 800; }
+.ss-demo-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; }
+.ss-demo-qr svg { background: white; border-radius: 8px; border: 1px solid var(--border); }
+.ss-demo-qr-placeholder { width: 168px; height: 168px; border-radius: 8px; background: var(--ink-soft); }
+.ss-demo-qr .ss-hint { margin-top: 8px; }
+.ss-demo-flag { display: inline-flex; align-items: center; gap: 4px; background: var(--ss-danger-soft); color: var(--ss-danger); font-weight: 700; font-size: 13px; border-radius: 999px; padding: 1px 9px; white-space: nowrap; }
+.ss-demo-table { max-width: 760px; }
+.ss-demo-cta { text-align: center; display: grid; justify-items: center; }
+.ss-demo-cta h2 { margin-inline: auto; }
+.ss-home-demo-strip { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+.ss-home-demo-strip > div { max-width: 620px; }
+.ss-home-demo-strip h2 { margin-bottom: 8px; }
+.ss-home-demo-strip p:not(.eyebrow) { color: var(--muted-foreground); margin: 0; }
+.ss-demo-pill { text-decoration: none; }
+@media (max-width: 560px) {
+  .ss-demo-step { grid-template-columns: minmax(0, 1fr); padding: 18px; }
 }

@@ -105,7 +105,7 @@ function GuestMenu() {
   return <>
     <div className="ss-guest">
       <header className="ss-guest-header">
-        <div className="ss-guest-brand"><ShieldCheck size={16} aria-hidden="true" /> Allergen menu by SubSafe{restaurant.is_demo && <span className="ss-demo-pill">Demo</span>}</div>
+        <div className="ss-guest-brand"><ShieldCheck size={16} aria-hidden="true" /> Allergen menu by SubSafe{restaurant.is_demo && <Link to="/demo" className="ss-demo-pill">Demo</Link>}</div>
         <h1>{restaurant.name}</h1>
         <div className="ss-guest-meta">
           {restaurant.city && <span>{restaurant.city}</span>}
@@ -166,7 +166,7 @@ function GuestMenu() {
       <div className="ss-guest-footer">
         <p><Info size={16} aria-hidden="true" />Always tell your server about your allergy. {guestReminder}</p>
         <Button variant="outline" disabled={printing} onClick={printChart}><Printer />{printing ? "Preparing…" : "Print allergen chart"}</Button>
-        {restaurant.is_demo && <p className="ss-guest-fine">Demo restaurant with fictional data.</p>}
+        {restaurant.is_demo && <p className="ss-guest-fine">Demo restaurant with fictional data. <Link to="/demo">How the demo works</Link></p>}
       </div>
     </div>
     <AllergenChart name={restaurant.name} items={data.items} updated={updated} isDemo={restaurant.is_demo} />

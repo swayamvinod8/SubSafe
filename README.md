@@ -31,7 +31,7 @@ Started at VillageHacks Lite '26 (3rd place), then rebuilt as a full product.
 **Restaurants**
 - Sign up, create one or more restaurants, and invite managers and staff by email.
 - Menu import from a CSV template or a photo of the menu. The photo import never guesses allergens; imported ingredients stay flagged until someone confirms them.
-- A sandboxed public demo that resets nightly.
+- A sandboxed public demo at `/demo`, kept separate from the product pages, that resets nightly.
 
 ## Stack
 

@@ -9,7 +9,7 @@ describe("App routing", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
   const leaf = (path: string) => router.matchRoutes(path).at(-1)?.routeId;
   it("matches every page instead of falling back to not found", () => {
-    for (const path of ["/", "/login", "/signup", "/onboarding", "/app", "/r/mesa-street-kitchen", "/app/mesa-street-kitchen/dock", "/app/mesa-street-kitchen/kitchen", "/app/mesa-street-kitchen/board", "/app/mesa-street-kitchen/menu", "/app/mesa-street-kitchen/team", "/app/mesa-street-kitchen/report", "/app/mesa-street-kitchen/network"]) {
+    for (const path of ["/", "/demo", "/login", "/signup", "/onboarding", "/app", "/r/mesa-street-kitchen", "/app/mesa-street-kitchen/dock", "/app/mesa-street-kitchen/kitchen", "/app/mesa-street-kitchen/board", "/app/mesa-street-kitchen/menu", "/app/mesa-street-kitchen/team", "/app/mesa-street-kitchen/report", "/app/mesa-street-kitchen/network"]) {
       expect(leaf(path), path).not.toBe(rootRouteId);
     }
   });

@@ -2,8 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowRight, Check, LayoutDashboard, Network, RefreshCcw, ScanLine, ShieldCheck, Truck, Utensils, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DemoStaffButton } from "@/components/demo-staff-button";
-import { demoSlug, pageHead } from "@/lib/subsafe";
+import { pageHead } from "@/lib/subsafe";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead("Live restaurant allergen menus", "Catch supplier brand swaps at the back door and update the guest allergen menu before service."),
@@ -51,11 +50,10 @@ function PhonePreview() {
 
 function HomePage() {
   return <div className="ss-home">
-    <div className="ss-home-ribbon">Demo restaurants on this site are fictional. Pricing is a proposed pilot price.</div>
     <header className="ss-home-nav">
       <Link to="/" className="brand" aria-label="SubSafe home"><span className="brand-mark"><ShieldCheck size={24} aria-hidden="true" /></span><span>SubSafe<span className="brand-dot">.</span></span></Link>
       <nav aria-label="Homepage sections">
-        <a href="#how">How it works</a><a href="#chains">For chains</a><a href="#pricing">Pricing</a>
+        <a href="#how">How it works</a><a href="#chains">For chains</a><a href="#pricing">Pricing</a><Link to="/demo">Live demo</Link>
         <Link to="/login">Sign in</Link>
       </nav>
     </header>
@@ -67,8 +65,8 @@ function HomePage() {
           <h1>Allergen menus are a snapshot. <em>SubSafe makes them live.</em></h1>
           <p className="ss-home-lede">When a distributor swaps a sauce or a bun for another brand, SubSafe catches it at the back door and updates the guest allergen menu before lunch service.</p>
           <div className="ss-home-cta">
-            <DemoStaffButton label="Scan a delivery (demo)" variant="default" />
-            <Button asChild variant="outline" size="lg"><Link to="/r/$slug" params={{ slug: demoSlug }} search={{ allergies: "Sesame" }}>See the guest menu<ArrowRight /></Link></Button>
+            <Button asChild size="lg"><Link to="/signup">Set up your restaurant<ArrowRight /></Link></Button>
+            <Button asChild variant="outline" size="lg"><Link to="/demo">Try the live demo</Link></Button>
           </div>
           <p className="ss-home-small">No POS integration. No new hardware. Works on any phone.</p>
         </div>
@@ -90,8 +88,8 @@ function HomePage() {
       <section className="ss-home-section">
         <p className="eyebrow">ONE SWAP. EVERYONE IN THE LOOP.</p>
         <div className="ss-home-cards">
-          <div><ScanLine aria-hidden="true" /><h3>Receiving</h3><p>Scan at the back door, one-handed, on any phone.</p><DemoStaffButton label="Open the demo dock" /></div>
-          <div><Utensils aria-hidden="true" /><h3>Guests</h3><p>Pick every allergy, see what’s safe, and get live updates from the table QR code.</p><Button asChild variant="outline"><Link to="/r/$slug" params={{ slug: demoSlug }}>Open the guest menu<ArrowRight /></Link></Button></div>
+          <div><ScanLine aria-hidden="true" /><h3>Receiving</h3><p>Scan at the back door, one-handed, on any phone.</p></div>
+          <div><Utensils aria-hidden="true" /><h3>Guests</h3><p>Pick every allergy, see what’s safe, and get live updates from the table QR code.</p></div>
           <div><LayoutDashboard aria-hidden="true" /><h3>Managers</h3><p>A pre-shift board for the kitchen screen, daily “still using it?” checks, and a printable record with label photos.</p></div>
         </div>
       </section>
@@ -104,6 +102,11 @@ function HomePage() {
           <div><RefreshCcw aria-hidden="true" /><h3>Catches quiet recipe changes</h3><p>If a known product’s label changes, SubSafe shows exactly which allergens moved.</p></div>
           <div><Truck aria-hidden="true" /><h3>Route-wide heads-up</h3><p>One location’s swap warns every location on the same delivery route before their truck arrives.</p></div>
         </div>
+      </section>
+
+      <section className="ss-home-section ss-home-demo-strip">
+        <div><p className="eyebrow">SEE IT WORK</p><h2>Try it with a fictional restaurant</h2><p>Log a supplier swap on your laptop and watch the guest menu change on your phone. Takes about two minutes.</p></div>
+        <Button asChild size="lg" variant="outline"><Link to="/demo">Open the live demo<ArrowRight /></Link></Button>
       </section>
 
       <section className="ss-home-section" id="pricing">

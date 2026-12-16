@@ -7,7 +7,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { supabase } from "@/integrations/supabase/client";
 import { myRestaurantsQuery } from "@/lib/subsafe";
 import type { Role } from "@/lib/staff-access";
-import { DemoStaffButton } from '@/components/demo-staff-button';
 import { useFeedbackToast } from './use-feedback-toast';
 
 export const StaffContext = createContext<{ email: string | null; userId: string | null; ready: boolean; error?: string }>({
@@ -73,7 +72,7 @@ export function Shell({ children, current }: { children: ReactNode; current?: Se
       {restaurant?.is_demo && <div className="ss-demo-banner" role="note">
         <FlaskConical size={16} aria-hidden="true" />
         <span><strong>Demo restaurant.</strong> Fictional data, shared with other visitors and reset every night. Photo reading and menu editing are off here.</span>
-        <Link to="/signup">Set up your own restaurant</Link>
+        <span className="ss-demo-banner-links"><Link to="/demo">Demo guide</Link><Link to="/signup">Set up your own restaurant</Link></span>
       </div>}
       {restaurant && <div className="workspace-bar">
         <div className="workspace-inner">
@@ -162,7 +161,7 @@ export function StaffSignIn({ title = "Staff access only", note = "Sign in with 
         <Button type="submit" size="lg" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
       </form>
       <p className="signin-note">New restaurant? <Link to="/signup">Create an account</Link>. Staff join when their manager invites their email.</p>
-      <div className="ss-signin-demo"><span>Just looking?</span><DemoStaffButton /></div>
+      <p className="signin-note">Just looking? <Link to="/demo">Try the live demo</Link>.</p>
     </section>
   );
 }
