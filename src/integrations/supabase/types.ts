@@ -44,6 +44,24 @@ export type Database = {
         }
         Relationships: []
       }
+      diner_profiles: {
+        Row: {
+          allergies: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          allergies?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allergies?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ingredients: {
         Row: {
           active_allergens: string[]
@@ -233,6 +251,129 @@ export type Database = {
         }
         Relationships: []
       }
+      order_items: {
+        Row: {
+          check_status: string
+          checked_at: string | null
+          checked_by: string | null
+          contains: string[]
+          id: string
+          may_contain: string[]
+          menu_item_id: string | null
+          name: string
+          order_id: string
+          qty: number
+          refund_cents: number
+          refund_state: string
+          restaurant_id: string
+          stripe_refund_id: string | null
+          unit_price_cents: number
+        }
+        Insert: {
+          check_status?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          contains: string[]
+          id?: string
+          may_contain: string[]
+          menu_item_id?: string | null
+          name: string
+          order_id: string
+          qty: number
+          refund_cents?: number
+          refund_state?: string
+          restaurant_id: string
+          stripe_refund_id?: string | null
+          unit_price_cents: number
+        }
+        Update: {
+          check_status?: string
+          checked_at?: string | null
+          checked_by?: string | null
+          contains?: string[]
+          id?: string
+          may_contain?: string[]
+          menu_item_id?: string | null
+          name?: string
+          order_id?: string
+          qty?: number
+          refund_cents?: number
+          refund_state?: string
+          restaurant_id?: string
+          stripe_refund_id?: string | null
+          unit_price_cents?: number
+        }
+        Relationships: []
+      }
+      orders: {
+        Row: {
+          allergies: string[]
+          created_at: string
+          diner_user_id: string | null
+          guest_token: string
+          id: string
+          note: string
+          number: number
+          payment_status: string
+          refunded_cents: number
+          restaurant_id: string
+          status: string
+          stripe_payment_intent: string | null
+          stripe_session_id: string | null
+          subtotal_cents: number
+          table_id: string
+          tax_cents: number
+          tip_cents: number
+          tip_percent: number
+          total_cents: number
+          updated_at: string
+        }
+        Insert: {
+          allergies: string[]
+          created_at?: string
+          diner_user_id?: string | null
+          guest_token: string
+          id?: string
+          note?: string
+          number: number
+          payment_status: string
+          refunded_cents?: number
+          restaurant_id: string
+          status: string
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          subtotal_cents: number
+          table_id: string
+          tax_cents: number
+          tip_cents: number
+          tip_percent?: number
+          total_cents: number
+          updated_at?: string
+        }
+        Update: {
+          allergies?: string[]
+          created_at?: string
+          diner_user_id?: string | null
+          guest_token?: string
+          id?: string
+          note?: string
+          number?: number
+          payment_status?: string
+          refunded_cents?: number
+          restaurant_id?: string
+          status?: string
+          stripe_payment_intent?: string | null
+          stripe_session_id?: string | null
+          subtotal_cents?: number
+          table_id?: string
+          tax_cents?: number
+          tip_cents?: number
+          tip_percent?: number
+          total_cents?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       product_observations: {
         Row: {
           created_at: string
@@ -335,35 +476,80 @@ export type Database = {
         }
         Relationships: []
       }
+      restaurant_tables: {
+        Row: {
+          active: boolean
+          code: string
+          created_at: string
+          id: string
+          label: string
+          restaurant_id: string
+        }
+        Insert: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          label: string
+          restaurant_id: string
+        }
+        Update: {
+          active?: boolean
+          code?: string
+          created_at?: string
+          id?: string
+          label?: string
+          restaurant_id?: string
+        }
+        Relationships: []
+      }
       restaurants: {
         Row: {
           city: string
           created_at: string
+          cuisine: string
           distributor_route: string
           id: string
           is_demo: boolean
+          listed: boolean
           name: string
+          ordering_enabled: boolean
+          payments_ready: boolean
           slug: string
+          stripe_account_id: string | null
+          tax_rate: number
           timezone: string
         }
         Insert: {
           city?: string
           created_at?: string
+          cuisine?: string
           distributor_route?: string
           id?: string
           is_demo?: boolean
+          listed?: boolean
           name: string
+          ordering_enabled?: boolean
+          payments_ready?: boolean
           slug: string
+          stripe_account_id?: string | null
+          tax_rate?: number
           timezone?: string
         }
         Update: {
           city?: string
           created_at?: string
+          cuisine?: string
           distributor_route?: string
           id?: string
           is_demo?: boolean
+          listed?: boolean
           name?: string
+          ordering_enabled?: boolean
+          payments_ready?: boolean
           slug?: string
+          stripe_account_id?: string | null
+          tax_rate?: number
           timezone?: string
         }
         Relationships: []
@@ -464,6 +650,42 @@ export type Database = {
         }
         Relationships: []
       }
+      table_requests: {
+        Row: {
+          created_at: string
+          guest_token: string
+          handled_by: string | null
+          id: string
+          reason: string
+          restaurant_id: string
+          status: string
+          table_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          guest_token: string
+          handled_by?: string | null
+          id?: string
+          reason: string
+          restaurant_id: string
+          status?: string
+          table_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          guest_token?: string
+          handled_by?: string | null
+          id?: string
+          reason?: string
+          restaurant_id?: string
+          status?: string
+          table_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -481,6 +703,14 @@ export type Database = {
         Args: never
         Returns: string[]
       }
+      attach_checkout_session: {
+        Args: { p_order_id: string; p_session_id: string }
+        Returns: undefined
+      }
+      call_server: {
+        Args: { p_code: string; p_guest_token: string; p_reason: string }
+        Returns: string
+      }
       can_manage: {
         Args: { p_restaurant_id: string }
         Returns: boolean
@@ -492,6 +722,10 @@ export type Database = {
       can_see_restaurant: {
         Args: { p_restaurant_id: string }
         Returns: boolean
+      }
+      cancel_call: {
+        Args: { p_request_id: string; p_guest_token: string }
+        Returns: undefined
       }
       cancel_invite: {
         Args: { p_invite_id: string }
@@ -517,6 +751,10 @@ export type Database = {
         Args: { p_restaurant_id: string; p_item_id: string }
         Returns: undefined
       }
+      delete_table: {
+        Args: { p_restaurant_id: string; p_table_id: string }
+        Returns: undefined
+      }
       end_swap: {
         Args: { p_log_id: string; p_reason: string }
         Returns: undefined
@@ -524,6 +762,10 @@ export type Database = {
       expire_due_swaps: {
         Args: never
         Returns: Json
+      }
+      expire_unpaid_orders: {
+        Args: never
+        Returns: number
       }
       guest_menu_live: {
         Args: { p_slug: string }
@@ -540,6 +782,10 @@ export type Database = {
           changed_at: string
           last_updated: string
         }[]
+      }
+      guest_table_status: {
+        Args: { p_code: string; p_guest_token: string }
+        Returns: Json
       }
       has_any_membership: {
         Args: never
@@ -589,8 +835,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mark_order_paid: {
+        Args: { p_session_id: string; p_payment_intent: string; p_amount_cents: number }
+        Returns: string
+      }
+      mark_paid_at_table: {
+        Args: { p_order_id: string }
+        Returns: undefined
+      }
+      mark_refund_done: {
+        Args: { p_item_id: string; p_refund_id: string }
+        Returns: undefined
+      }
       member_role: {
         Args: { p_restaurant_id: string }
+        Returns: string
+      }
+      new_code_for_table: {
+        Args: { p_restaurant_id: string; p_table_id: string }
+        Returns: string
+      }
+      new_table_code: {
+        Args: never
         Returns: string
       }
       normalize_product_key: {
@@ -621,9 +887,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      place_order: {
+        Args: { p_code: string; p_guest_token: string; p_allergies: string[]; p_items: Json; p_tip_percent?: number; p_note?: string }
+        Returns: Json
+      }
       product_library_stats: {
         Args: { p_restaurant_id: string }
         Returns: Json
+      }
+      public_restaurants: {
+        Args: { p_city?: string }
+        Returns: {
+          slug: string
+          name: string
+          city: string
+          cuisine: string
+          is_demo: boolean
+          dishes: Json
+        }[]
       }
       publish_substitution: {
         Args: { p_review: Json }
@@ -669,6 +950,10 @@ export type Database = {
         Args: never
         Returns: number
       }
+      resolve_order_item: {
+        Args: { p_item_id: string; p_safe: boolean }
+        Returns: Json
+      }
       restaurant_public: {
         Args: { p_slug: string }
         Returns: {
@@ -691,6 +976,22 @@ export type Database = {
         Args: { p_restaurant_id: string; p_item_id: string; p_name: string; p_category: string; p_description: string; p_price: number; p_static_allergens: string[]; p_ingredient_ids: string[] }
         Returns: string
       }
+      save_my_allergies: {
+        Args: { p_allergies: string[] }
+        Returns: undefined
+      }
+      save_table: {
+        Args: { p_restaurant_id: string; p_table_id: string; p_label: string; p_active?: boolean }
+        Returns: string
+      }
+      set_order_status: {
+        Args: { p_order_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_stripe_account: {
+        Args: { p_restaurant_id: string; p_account_id: string; p_ready: boolean }
+        Returns: undefined
+      }
       setup_demo_user: {
         Args: { p_user_id: string }
         Returns: number
@@ -699,12 +1000,24 @@ export type Database = {
         Args: { a: string[] }
         Returns: string[]
       }
+      table_menu: {
+        Args: { p_code: string }
+        Returns: Json
+      }
       try_uuid: {
         Args: { p: string }
         Returns: string
       }
+      update_ordering_settings: {
+        Args: { p_restaurant_id: string; p_ordering_enabled: boolean; p_tax_rate: number; p_cuisine: string; p_listed: boolean }
+        Returns: undefined
+      }
       update_restaurant: {
         Args: { p_restaurant_id: string; p_name: string; p_city: string; p_distributor_route: string; p_timezone: string }
+        Returns: undefined
+      }
+      update_table_request: {
+        Args: { p_request_id: string; p_status: string }
         Returns: undefined
       }
     }

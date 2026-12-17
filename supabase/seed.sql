@@ -61,3 +61,13 @@ INSERT INTO public.known_products(barcode, brand, product, normalized_key, ingre
   ('000000100024', 'Demo Brand B', 'Brioche Bun', 'demo brand b brioche bun', 'Enriched wheat flour, milk, butter, sugar, yeast, sesame seeds.', ARRAY['Milk','Sesame','Wheat'], '{}', 2),
   ('000000100031', 'Demo Brand B', 'Canola Oil', 'demo brand b canola oil', 'Canola oil.', '{}', '{}', 4)
 ON CONFLICT (barcode) DO NOTHING;
+
+-- Dine-in: demo restaurants take orders from the table (guests "pay at the table"; the demo never
+-- charges a card) and show up in the homepage directory. Fixed QR codes so the demo links never change.
+UPDATE public.restaurants SET ordering_enabled = true, tax_rate = 0.081, cuisine = 'American & Asian', listed = true WHERE is_demo;
+INSERT INTO public.restaurant_tables(restaurant_id, label, code)
+SELECT r.id, n::text, v.prefix || lpad(n::text, 3, '0')
+FROM (VALUES ('mesa-street-kitchen', 'mesakit', 12), ('mesa-street-scottsdale', 'mesasco', 4), ('mesa-street-phoenix', 'mesaphx', 4), ('mesa-street-chandler', 'mesacha', 4)) AS v(slug, prefix, tables)
+JOIN public.restaurants r ON r.slug = v.slug
+CROSS JOIN LATERAL generate_series(1, v.tables) AS n
+ON CONFLICT DO NOTHING;

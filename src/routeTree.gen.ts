@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DockRouteImport } from './routes/dock'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MeRouteImport } from './routes/me'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SignupRouteImport } from './routes/signup'
@@ -21,14 +22,18 @@ import { Route as AppSlugRouteImport } from './routes/app.$slug'
 import { Route as KitchenIndexRouteImport } from './routes/kitchen.index'
 import { Route as KitchenSplatRouteImport } from './routes/kitchen.$'
 import { Route as RSlugRouteImport } from './routes/r.$slug'
+import { Route as TCodeRouteImport } from './routes/t.$code'
 import { Route as ApiCronDailyRouteImport } from './routes/api.cron.daily'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api.stripe.webhook'
 import { Route as AppSlugIndexRouteImport } from './routes/app.$slug.index'
 import { Route as AppSlugBoardRouteImport } from './routes/app.$slug.board'
 import { Route as AppSlugDockRouteImport } from './routes/app.$slug.dock'
 import { Route as AppSlugKitchenRouteImport } from './routes/app.$slug.kitchen'
 import { Route as AppSlugMenuRouteImport } from './routes/app.$slug.menu'
 import { Route as AppSlugNetworkRouteImport } from './routes/app.$slug.network'
+import { Route as AppSlugOrdersRouteImport } from './routes/app.$slug.orders'
 import { Route as AppSlugReportRouteImport } from './routes/app.$slug.report'
+import { Route as AppSlugTablesRouteImport } from './routes/app.$slug.tables'
 import { Route as AppSlugTeamRouteImport } from './routes/app.$slug.team'
 
 const IndexRoute = IndexRouteImport.update({
@@ -49,6 +54,11 @@ const DockRoute = DockRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeRoute = MeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MenuRoute = MenuRouteImport.update({
@@ -91,9 +101,19 @@ const RSlugRoute = RSlugRouteImport.update({
   path: '/r/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TCodeRoute = TCodeRouteImport.update({
+  id: '/t/$code',
+  path: '/t/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCronDailyRoute = ApiCronDailyRouteImport.update({
   id: '/api/cron/daily',
   path: '/api/cron/daily',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSlugIndexRoute = AppSlugIndexRouteImport.update({
@@ -126,9 +146,19 @@ const AppSlugNetworkRoute = AppSlugNetworkRouteImport.update({
   path: '/network',
   getParentRoute: () => AppSlugRoute,
 } as any)
+const AppSlugOrdersRoute = AppSlugOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AppSlugRoute,
+} as any)
 const AppSlugReportRoute = AppSlugReportRouteImport.update({
   id: '/report',
   path: '/report',
+  getParentRoute: () => AppSlugRoute,
+} as any)
+const AppSlugTablesRoute = AppSlugTablesRouteImport.update({
+  id: '/tables',
+  path: '/tables',
   getParentRoute: () => AppSlugRoute,
 } as any)
 const AppSlugTeamRoute = AppSlugTeamRouteImport.update({
@@ -142,21 +172,26 @@ export interface FileRoutesByFullPath {
   '/demo': typeof DemoRoute
   '/dock': typeof DockRoute
   '/login': typeof LoginRoute
+  '/me': typeof MeRoute
   '/menu': typeof MenuRoute
   '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/kitchen/$': typeof KitchenSplatRoute
   '/r/$slug': typeof RSlugRoute
+  '/t/$code': typeof TCodeRoute
   '/app/': typeof AppIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/app/$slug/board': typeof AppSlugBoardRoute
   '/app/$slug/dock': typeof AppSlugDockRoute
   '/app/$slug/kitchen': typeof AppSlugKitchenRoute
   '/app/$slug/menu': typeof AppSlugMenuRoute
   '/app/$slug/network': typeof AppSlugNetworkRoute
+  '/app/$slug/orders': typeof AppSlugOrdersRoute
   '/app/$slug/report': typeof AppSlugReportRoute
+  '/app/$slug/tables': typeof AppSlugTablesRoute
   '/app/$slug/team': typeof AppSlugTeamRoute
   '/app/$slug/': typeof AppSlugIndexRoute
 }
@@ -165,20 +200,25 @@ export interface FileRoutesByTo {
   '/demo': typeof DemoRoute
   '/dock': typeof DockRoute
   '/login': typeof LoginRoute
+  '/me': typeof MeRoute
   '/menu': typeof MenuRoute
   '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
   '/kitchen/$': typeof KitchenSplatRoute
   '/r/$slug': typeof RSlugRoute
+  '/t/$code': typeof TCodeRoute
   '/app': typeof AppIndexRoute
   '/kitchen': typeof KitchenIndexRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/app/$slug/board': typeof AppSlugBoardRoute
   '/app/$slug/dock': typeof AppSlugDockRoute
   '/app/$slug/kitchen': typeof AppSlugKitchenRoute
   '/app/$slug/menu': typeof AppSlugMenuRoute
   '/app/$slug/network': typeof AppSlugNetworkRoute
+  '/app/$slug/orders': typeof AppSlugOrdersRoute
   '/app/$slug/report': typeof AppSlugReportRoute
+  '/app/$slug/tables': typeof AppSlugTablesRoute
   '/app/$slug/team': typeof AppSlugTeamRoute
   '/app/$slug': typeof AppSlugIndexRoute
 }
@@ -188,21 +228,26 @@ export interface FileRoutesById {
   '/demo': typeof DemoRoute
   '/dock': typeof DockRoute
   '/login': typeof LoginRoute
+  '/me': typeof MeRoute
   '/menu': typeof MenuRoute
   '/onboarding': typeof OnboardingRoute
   '/signup': typeof SignupRoute
   '/app/$slug': typeof AppSlugRouteWithChildren
   '/kitchen/$': typeof KitchenSplatRoute
   '/r/$slug': typeof RSlugRoute
+  '/t/$code': typeof TCodeRoute
   '/app/': typeof AppIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
   '/api/cron/daily': typeof ApiCronDailyRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/app/$slug/board': typeof AppSlugBoardRoute
   '/app/$slug/dock': typeof AppSlugDockRoute
   '/app/$slug/kitchen': typeof AppSlugKitchenRoute
   '/app/$slug/menu': typeof AppSlugMenuRoute
   '/app/$slug/network': typeof AppSlugNetworkRoute
+  '/app/$slug/orders': typeof AppSlugOrdersRoute
   '/app/$slug/report': typeof AppSlugReportRoute
+  '/app/$slug/tables': typeof AppSlugTablesRoute
   '/app/$slug/team': typeof AppSlugTeamRoute
   '/app/$slug/': typeof AppSlugIndexRoute
 }
@@ -213,21 +258,26 @@ export interface FileRouteTypes {
     | '/demo'
     | '/dock'
     | '/login'
+    | '/me'
     | '/menu'
     | '/onboarding'
     | '/signup'
     | '/app/$slug'
     | '/kitchen/$'
     | '/r/$slug'
+    | '/t/$code'
     | '/app/'
     | '/kitchen/'
     | '/api/cron/daily'
+    | '/api/stripe/webhook'
     | '/app/$slug/board'
     | '/app/$slug/dock'
     | '/app/$slug/kitchen'
     | '/app/$slug/menu'
     | '/app/$slug/network'
+    | '/app/$slug/orders'
     | '/app/$slug/report'
+    | '/app/$slug/tables'
     | '/app/$slug/team'
     | '/app/$slug/'
   fileRoutesByTo: FileRoutesByTo
@@ -236,20 +286,25 @@ export interface FileRouteTypes {
     | '/demo'
     | '/dock'
     | '/login'
+    | '/me'
     | '/menu'
     | '/onboarding'
     | '/signup'
     | '/kitchen/$'
     | '/r/$slug'
+    | '/t/$code'
     | '/app'
     | '/kitchen'
     | '/api/cron/daily'
+    | '/api/stripe/webhook'
     | '/app/$slug/board'
     | '/app/$slug/dock'
     | '/app/$slug/kitchen'
     | '/app/$slug/menu'
     | '/app/$slug/network'
+    | '/app/$slug/orders'
     | '/app/$slug/report'
+    | '/app/$slug/tables'
     | '/app/$slug/team'
     | '/app/$slug'
   id:
@@ -258,21 +313,26 @@ export interface FileRouteTypes {
     | '/demo'
     | '/dock'
     | '/login'
+    | '/me'
     | '/menu'
     | '/onboarding'
     | '/signup'
     | '/app/$slug'
     | '/kitchen/$'
     | '/r/$slug'
+    | '/t/$code'
     | '/app/'
     | '/kitchen/'
     | '/api/cron/daily'
+    | '/api/stripe/webhook'
     | '/app/$slug/board'
     | '/app/$slug/dock'
     | '/app/$slug/kitchen'
     | '/app/$slug/menu'
     | '/app/$slug/network'
+    | '/app/$slug/orders'
     | '/app/$slug/report'
+    | '/app/$slug/tables'
     | '/app/$slug/team'
     | '/app/$slug/'
   fileRoutesById: FileRoutesById
@@ -282,15 +342,18 @@ export interface RootRouteChildren {
   DemoRoute: typeof DemoRoute
   DockRoute: typeof DockRoute
   LoginRoute: typeof LoginRoute
+  MeRoute: typeof MeRoute
   MenuRoute: typeof MenuRoute
   OnboardingRoute: typeof OnboardingRoute
   SignupRoute: typeof SignupRoute
   AppSlugRoute: typeof AppSlugRouteWithChildren
   KitchenSplatRoute: typeof KitchenSplatRoute
   RSlugRoute: typeof RSlugRoute
+  TCodeRoute: typeof TCodeRoute
   AppIndexRoute: typeof AppIndexRoute
   KitchenIndexRoute: typeof KitchenIndexRoute
   ApiCronDailyRoute: typeof ApiCronDailyRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -321,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me': {
+      id: '/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof MeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/menu': {
@@ -379,11 +449,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/t/$code': {
+      id: '/t/$code'
+      path: '/t/$code'
+      fullPath: '/t/$code'
+      preLoaderRoute: typeof TCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/daily': {
       id: '/api/cron/daily'
       path: '/api/cron/daily'
       fullPath: '/api/cron/daily'
       preLoaderRoute: typeof ApiCronDailyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/$slug/': {
@@ -428,11 +512,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSlugNetworkRouteImport
       parentRoute: typeof AppSlugRoute
     }
+    '/app/$slug/orders': {
+      id: '/app/$slug/orders'
+      path: '/orders'
+      fullPath: '/app/$slug/orders'
+      preLoaderRoute: typeof AppSlugOrdersRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
     '/app/$slug/report': {
       id: '/app/$slug/report'
       path: '/report'
       fullPath: '/app/$slug/report'
       preLoaderRoute: typeof AppSlugReportRouteImport
+      parentRoute: typeof AppSlugRoute
+    }
+    '/app/$slug/tables': {
+      id: '/app/$slug/tables'
+      path: '/tables'
+      fullPath: '/app/$slug/tables'
+      preLoaderRoute: typeof AppSlugTablesRouteImport
       parentRoute: typeof AppSlugRoute
     }
     '/app/$slug/team': {
@@ -451,7 +549,9 @@ interface AppSlugRouteChildren {
   AppSlugKitchenRoute: typeof AppSlugKitchenRoute
   AppSlugMenuRoute: typeof AppSlugMenuRoute
   AppSlugNetworkRoute: typeof AppSlugNetworkRoute
+  AppSlugOrdersRoute: typeof AppSlugOrdersRoute
   AppSlugReportRoute: typeof AppSlugReportRoute
+  AppSlugTablesRoute: typeof AppSlugTablesRoute
   AppSlugTeamRoute: typeof AppSlugTeamRoute
   AppSlugIndexRoute: typeof AppSlugIndexRoute
 }
@@ -462,7 +562,9 @@ const AppSlugRouteChildren: AppSlugRouteChildren = {
   AppSlugKitchenRoute: AppSlugKitchenRoute,
   AppSlugMenuRoute: AppSlugMenuRoute,
   AppSlugNetworkRoute: AppSlugNetworkRoute,
+  AppSlugOrdersRoute: AppSlugOrdersRoute,
   AppSlugReportRoute: AppSlugReportRoute,
+  AppSlugTablesRoute: AppSlugTablesRoute,
   AppSlugTeamRoute: AppSlugTeamRoute,
   AppSlugIndexRoute: AppSlugIndexRoute,
 }
@@ -475,15 +577,18 @@ const rootRouteChildren: RootRouteChildren = {
   DemoRoute: DemoRoute,
   DockRoute: DockRoute,
   LoginRoute: LoginRoute,
+  MeRoute: MeRoute,
   MenuRoute: MenuRoute,
   OnboardingRoute: OnboardingRoute,
   SignupRoute: SignupRoute,
   AppSlugRoute: AppSlugRouteWithChildren,
   KitchenSplatRoute: KitchenSplatRoute,
   RSlugRoute: RSlugRoute,
+  TCodeRoute: TCodeRoute,
   AppIndexRoute: AppIndexRoute,
   KitchenIndexRoute: KitchenIndexRoute,
   ApiCronDailyRoute: ApiCronDailyRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

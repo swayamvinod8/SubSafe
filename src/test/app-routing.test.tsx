@@ -9,7 +9,7 @@ describe("App routing", () => {
   const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
   const leaf = (path: string) => router.matchRoutes(path).at(-1)?.routeId;
   it("matches every page instead of falling back to not found", () => {
-    for (const path of ["/", "/demo", "/login", "/signup", "/onboarding", "/app", "/r/mesa-street-kitchen", "/app/mesa-street-kitchen/dock", "/app/mesa-street-kitchen/kitchen", "/app/mesa-street-kitchen/board", "/app/mesa-street-kitchen/menu", "/app/mesa-street-kitchen/team", "/app/mesa-street-kitchen/report", "/app/mesa-street-kitchen/network"]) {
+    for (const path of ["/", "/demo", "/login", "/signup", "/onboarding", "/app", "/r/mesa-street-kitchen", "/app/mesa-street-kitchen/dock", "/app/mesa-street-kitchen/kitchen", "/app/mesa-street-kitchen/board", "/app/mesa-street-kitchen/menu", "/app/mesa-street-kitchen/team", "/app/mesa-street-kitchen/report", "/app/mesa-street-kitchen/network", "/app/mesa-street-kitchen/orders", "/app/mesa-street-kitchen/tables", "/t/mesakit001", "/me"]) {
       expect(leaf(path), path).not.toBe(rootRouteId);
     }
   });
@@ -21,5 +21,6 @@ describe("App routing", () => {
   });
   it("puts staff pages inside the restaurant access check", () => {
     expect(router.matchRoutes("/app/x/dock").map(m => m.routeId)).toContain("/app/$slug");
+    expect(router.matchRoutes("/app/x/orders").map(m => m.routeId)).toContain("/app/$slug");
   });
 });

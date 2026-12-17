@@ -220,3 +220,138 @@ SELECT public.remove_member(:'a', '00000000-0000-0000-0000-0000000000a3');
 SELECT pg_temp.fails(format($$SELECT public.remove_member(%L, '00000000-0000-0000-0000-0000000000a1')$$, :'a'), 'Owners cannot be removed', 'owners cannot be removed');
 SELECT pg_temp.ok((SELECT count(*) FROM public.restaurant_members WHERE restaurant_id = :'a') = 2, 'removing a member takes them off the team');
 RESET ROLE;
+
+-- ── Dine-in ordering ────────────────────────────────────────────────────────
+SELECT id AS demo FROM public.restaurants WHERE slug = 'mesa-street-kitchen' \gset
+SELECT id AS demo_bowl FROM public.menu_items WHERE restaurant_id = :'demo' AND name = 'Teriyaki Chicken Bowl' \gset
+SELECT id AS demo_wings FROM public.menu_items WHERE restaurant_id = :'demo' AND name = 'Crispy Glazed Wings' \gset
+SELECT id AS demo_burger FROM public.menu_items WHERE restaurant_id = :'demo' AND name = 'Sonoran Smash Burger' \gset
+SELECT id AS demo_bun FROM public.ingredients WHERE restaurant_id = :'demo' AND name = 'Brioche Burger Bun' \gset
+SELECT pg_temp.ok((SELECT count(*) FROM public.restaurant_tables WHERE restaurant_id = :'demo') = 12, 'the demo restaurant has 12 tables');
+
+SET ROLE anon;
+SELECT pg_temp.ok(public.table_menu('nope000000') IS NULL, 'an unknown table code shows nothing');
+SELECT pg_temp.ok((public.table_menu('mesakit012')->'table'->>'label') = '12', 'a table code opens that table''s menu');
+SELECT pg_temp.ok(jsonb_array_length(public.table_menu('mesakit012')->'items') = 8, 'the table menu lists every dish');
+SELECT pg_temp.fails($$SELECT * FROM public.orders$$, 'permission denied', 'guests cannot read orders directly');
+SELECT public.place_order('mesakit012', '11111111-1111-4111-8111-111111111111', ARRAY['Sesame'],
+  jsonb_build_array(jsonb_build_object('id', :'demo_bowl', 'qty', 1), jsonb_build_object('id', :'demo_wings', 'qty', 2)), 20, 'No scallions') AS o1 \gset
+SELECT pg_temp.ok((:'o1'::jsonb->>'status') = 'new' AND (:'o1'::jsonb->>'cardPayment') = 'false', 'a safe order goes straight to the kitchen, paid at the table in the demo');
+SELECT pg_temp.ok((:'o1'::jsonb->>'totalCents')::int = 4350 + 352 + 870, 'prices, tax and tip are worked out from the menu');
+SELECT pg_temp.fails(format($$SELECT public.place_order('mesakit012', gen_random_uuid(), ARRAY['Soybeans'], '[{"id":"%s","qty":1}]')$$, :'demo_bowl'), 'contains Soybeans', 'a dish with the guest''s allergen cannot be ordered from the phone');
+SELECT pg_temp.fails(format($$SELECT public.place_order('mesakit012', gen_random_uuid(), '{}', '[{"id":"%s","qty":50}]')$$, :'demo_bowl'), 'between 1 and 20', 'quantities are limited');
+SELECT pg_temp.fails($$SELECT public.place_order('mesakit012', gen_random_uuid(), '{}', '[{"id":"00000000-0000-0000-0000-000000000000","qty":1}]')$$, 'no longer on the menu', 'unknown dishes are rejected');
+SELECT pg_temp.fails(format($$SELECT public.place_order('mesakit012', gen_random_uuid(), '{}', '[{"id":"%s","qty":1}]', 80)$$, :'demo_bowl'), 'between 0 and 30', 'tips are limited');
+SELECT pg_temp.ok((public.guest_table_status('mesakit012', '11111111-1111-4111-8111-111111111111')->'orders'->0->>'number')::int = 101, 'the guest can see their own order');
+SELECT pg_temp.ok(jsonb_array_length(public.guest_table_status('mesakit012', gen_random_uuid())->'orders') = 0, 'another phone cannot see that order');
+SELECT public.call_server('mesakit012', '11111111-1111-4111-8111-111111111111', 'Allergy question') AS call1 \gset
+SELECT pg_temp.ok(public.call_server('mesakit012', '11111111-1111-4111-8111-111111111111', 'Need a person') = :'call1', 'calling again updates the same request');
+RESET ROLE;
+
+-- A supplier swap makes the burger "may contain Sesame": a sesame guest's burger waits for a server.
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000d0'); SET ROLE authenticated;
+SELECT public.publish_substitution(jsonb_build_object('ingredientId', :'demo_bun', 'logId', gen_random_uuid(), 'source', 'KNOWN_PRODUCT',
+  'knownProductId', (SELECT id FROM public.known_products WHERE barcode = '000000100024'), 'detectedAllergens', '[]'::jsonb, 'mayContainAllergens', '[]'::jsonb, 'checked', true)) AS bun_log \gset
+RESET ROLE;
+UPDATE public.substitution_logs SET may_contain_allergens = ARRAY['Sesame'], detected_allergens = ARRAY['Wheat'] WHERE id = :'bun_log';
+UPDATE public.ingredients SET active_allergens = ARRAY['Wheat'] WHERE id = :'demo_bun';
+SET ROLE anon;
+SELECT public.place_order('mesakit012', '22222222-2222-4222-8222-222222222222', ARRAY['Sesame'],
+  jsonb_build_array(jsonb_build_object('id', :'demo_burger', 'qty', 1), jsonb_build_object('id', :'demo_bowl', 'qty', 1)), 0) AS o2 \gset
+SELECT pg_temp.ok((:'o2'::jsonb->>'status') = 'server_check', 'a may-contain dish sends the order to a server check');
+RESET ROLE;
+SELECT pg_temp.ok((SELECT check_status FROM public.order_items WHERE order_id = (:'o2'::jsonb->>'orderId')::uuid AND name = 'Sonoran Smash Burger') = 'pending', 'only the may-contain dish needs the check');
+SELECT pg_temp.ok((SELECT check_status FROM public.order_items WHERE order_id = (:'o2'::jsonb->>'orderId')::uuid AND name = 'Teriyaki Chicken Bowl') = 'none', 'safe dishes in the same order need no check');
+SELECT pg_temp.ok((SELECT allergies FROM public.orders WHERE id = (:'o2'::jsonb->>'orderId')::uuid) = ARRAY['Sesame'], 'the order keeps the guest''s allergies for the kitchen ticket');
+
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000a1'); SET ROLE authenticated;
+SELECT pg_temp.ok((SELECT count(*) FROM public.orders WHERE restaurant_id = :'demo') = 0, 'other restaurants cannot see demo orders');
+SELECT pg_temp.fails(format($$SELECT public.set_order_status(%L, 'cooking')$$, :'o1'::jsonb->>'orderId'), 'do not have access', 'other restaurants cannot change demo orders');
+RESET ROLE;
+
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000d0'); SET ROLE authenticated;
+SELECT pg_temp.ok((SELECT count(*) FROM public.orders WHERE restaurant_id = :'demo') = 2, 'staff see their restaurant''s orders');
+SELECT pg_temp.fails(format($$SELECT public.set_order_status(%L, 'ready')$$, :'o1'::jsonb->>'orderId'), 'can''t move from new to ready', 'orders move one step at a time');
+SELECT public.set_order_status((:'o1'::jsonb->>'orderId')::uuid, 'cooking');
+SELECT public.resolve_order_item((SELECT id FROM public.order_items WHERE order_id = (:'o2'::jsonb->>'orderId')::uuid AND name = 'Sonoran Smash Burger'), false) AS r2 \gset
+SELECT pg_temp.ok((SELECT status FROM public.orders WHERE id = (:'o2'::jsonb->>'orderId')::uuid) = 'new', 'after the check the rest of the order goes to the kitchen');
+SELECT pg_temp.ok((SELECT total_cents FROM public.orders WHERE id = (:'o2'::jsonb->>'orderId')::uuid) = 1550 + 126, 'a removed dish comes off an unpaid bill');
+SELECT pg_temp.fails(format($$SELECT public.resolve_order_item(%L, true)$$, (SELECT id FROM public.order_items WHERE order_id = (:'o2'::jsonb->>'orderId')::uuid AND name = 'Sonoran Smash Burger')), 'already checked', 'a dish is checked once');
+SELECT public.update_table_request(:'call1', 'on_the_way');
+SELECT pg_temp.ok((SELECT status FROM public.table_requests WHERE id = :'call1') = 'on_the_way', 'staff can answer a call');
+SELECT pg_temp.fails(format($$SELECT public.save_table(%L, NULL, '13')$$, :'demo'), 'do not have access', 'the demo cannot add tables');
+RESET ROLE;
+
+-- Managers set up tables and ordering; codes rotate.
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000a1'); SET ROLE authenticated;
+SELECT public.save_table(:'a', NULL, 'Patio 1') AS t1 \gset
+SELECT code AS t1_code FROM public.restaurant_tables WHERE id = :'t1' \gset
+SELECT pg_temp.fails(format($$SELECT public.save_table(%L, NULL, 'Patio 1')$$, :'a'), 'already exists', 'table names are unique');
+RESET ROLE;
+SET ROLE anon;
+SELECT pg_temp.fails(format($$SELECT public.place_order(%L, gen_random_uuid(), '{}', '[{"id":"00000000-0000-0000-0000-000000000000","qty":1}]')$$, :'t1_code'), 'not taking orders', 'ordering is off until the manager turns it on');
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000a1'); SET ROLE authenticated;
+SELECT public.update_ordering_settings(:'a', true, 0.08, 'Mexican', true);
+SELECT public.new_code_for_table(:'a', :'t1') AS t1_new \gset
+RESET ROLE;
+SET ROLE anon;
+SELECT pg_temp.ok(public.table_menu(:'t1_code') IS NULL AND public.table_menu(:'t1_new') IS NOT NULL, 'a new QR code retires the old one');
+SELECT pg_temp.ok((SELECT count(*) FROM public.public_restaurants('Tempe') WHERE slug = 'taqueria-alpha') = 1, 'listed restaurants appear in the directory');
+SELECT pg_temp.ok((SELECT count(*) FROM public.public_restaurants('') WHERE slug = 'bistro-bravo') = 0, 'unlisted restaurants stay out of the directory');
+SELECT pg_temp.fails($$SELECT public.save_my_allergies(ARRAY['Milk'])$$, 'permission denied', 'guests need an account to save a profile');
+RESET ROLE;
+
+-- Diner profiles and card payments.
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000ee'); SET ROLE authenticated;
+SELECT public.save_my_allergies(ARRAY['Sesame', 'Milk']);
+SELECT pg_temp.ok((SELECT allergies FROM public.diner_profiles) = ARRAY['Milk','Sesame'], 'a diner saves and reads their own allergies');
+RESET ROLE;
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000a1'); SET ROLE authenticated;
+SELECT pg_temp.ok((SELECT count(*) FROM public.diner_profiles) = 0, 'nobody else can read a diner''s allergies');
+RESET ROLE;
+SET ROLE service_role;
+SELECT public.set_stripe_account(:'a', 'acct_123TEST', true);
+RESET ROLE;
+SELECT id AS a_quesadilla FROM public.menu_items WHERE restaurant_id = :'a' AND name = 'Quesadilla' \gset
+SELECT id AS a_taco FROM public.menu_items WHERE restaurant_id = :'a' AND name = 'Carne Asada Taco' \gset
+SET ROLE anon;
+SELECT public.place_order(:'t1_new', '33333333-3333-4333-8333-333333333333', '{}', jsonb_build_array(jsonb_build_object('id', :'a_quesadilla', 'qty', 1)), 0) AS o3 \gset
+RESET ROLE;
+SELECT pg_temp.ok((:'o3'::jsonb->>'status') = 'awaiting_payment', 'with card payments on, an order waits for payment before the kitchen sees it');
+SET ROLE service_role;
+SELECT public.attach_checkout_session((:'o3'::jsonb->>'orderId')::uuid, 'cs_test_1');
+SELECT pg_temp.fails($$SELECT public.mark_order_paid('cs_test_1', 'pi_1', 1)$$, 'does not match', 'a wrong paid amount is rejected');
+SELECT public.mark_order_paid('cs_test_1', 'pi_1', 972);
+SELECT public.mark_order_paid('cs_test_1', 'pi_1', 972);
+SELECT pg_temp.ok((SELECT status || '/' || payment_status FROM public.orders WHERE id = (:'o3'::jsonb->>'orderId')::uuid) = 'new/paid', 'a paid order reaches the kitchen once');
+RESET ROLE;
+-- A paid order whose may-contain dish is removed leaves exactly the difference to refund.
+UPDATE public.ingredients SET active_allergens = ARRAY['Milk'] WHERE restaurant_id = :'a' AND name = 'Crema';
+INSERT INTO public.substitution_logs(restaurant_id, ingredient_id, scanned_brand, detected_allergens, may_contain_allergens, source, status)
+SELECT :'a', id, 'Crema B', ARRAY['Milk'], ARRAY['Sesame'], 'BARCODE', 'ACTIVE' FROM public.ingredients WHERE restaurant_id = :'a' AND name = 'Crema';
+UPDATE public.ingredients SET is_substituted = true WHERE restaurant_id = :'a' AND name = 'Crema';
+SELECT id AS a_quesadilla FROM public.menu_items WHERE restaurant_id = :'a' AND name = 'Quesadilla' \gset
+SELECT id AS a_taco FROM public.menu_items WHERE restaurant_id = :'a' AND name = 'Carne Asada Taco' \gset
+SET ROLE anon;
+SELECT public.place_order(:'t1_new', '44444444-4444-4444-8444-444444444444', ARRAY['Sesame'], jsonb_build_array(
+  jsonb_build_object('id', :'a_quesadilla', 'qty', 1), jsonb_build_object('id', :'a_taco', 'qty', 2)), 18) AS o4 \gset
+RESET ROLE;
+SET ROLE service_role;
+SELECT public.attach_checkout_session((:'o4'::jsonb->>'orderId')::uuid, 'cs_test_2');
+SELECT public.mark_order_paid('cs_test_2', 'pi_2', (:'o4'::jsonb->>'totalCents')::int);
+RESET ROLE;
+SELECT pg_temp.ok((SELECT status FROM public.orders WHERE id = (:'o4'::jsonb->>'orderId')::uuid) = 'server_check', 'a paid order with a may-contain dish goes to a server check');
+SELECT pg_temp.act_as('00000000-0000-0000-0000-0000000000a1'); SET ROLE authenticated;
+SELECT public.resolve_order_item((SELECT id FROM public.order_items WHERE order_id = (:'o4'::jsonb->>'orderId')::uuid AND name = 'Quesadilla'), false) AS r4 \gset
+RESET ROLE;
+-- Charged 1800 + 144 tax + 324 tip = 2268; without the quesadilla 900 + 72 + 162 = 1134.
+SELECT pg_temp.ok((:'r4'::jsonb->>'refundCents')::int = 2268 - 1134, 'removing a paid dish refunds the exact difference');
+SELECT pg_temp.ok((SELECT refund_state FROM public.order_items WHERE order_id = (:'o4'::jsonb->>'orderId')::uuid AND name = 'Quesadilla') = 'due', 'the refund is queued for the card');
+SET ROLE service_role;
+UPDATE public.orders SET created_at = now() - interval '2 hours', status = 'awaiting_payment', payment_status = 'unpaid' WHERE id = (:'o1'::jsonb->>'orderId')::uuid;
+SELECT pg_temp.ok(public.expire_unpaid_orders() = 1, 'unpaid orders expire after an hour');
+SELECT public.reset_demo_restaurants();
+RESET ROLE;
+SELECT pg_temp.ok(NOT EXISTS (SELECT 1 FROM public.orders WHERE restaurant_id = :'demo') AND NOT EXISTS (SELECT 1 FROM public.table_requests WHERE restaurant_id = :'demo'), 'the nightly reset clears demo orders');
+SELECT pg_temp.ok(EXISTS (SELECT 1 FROM public.orders WHERE restaurant_id = :'a'), 'the nightly reset leaves real orders alone');

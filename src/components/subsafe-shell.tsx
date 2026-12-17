@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShieldCheck, ScanLine, Utensils, LayoutDashboard, LogOut, LockKeyhole, Monitor, BookOpen, Users, ChevronDown, FlaskConical, Plus } from "lucide-react";
+import { ShieldCheck, ScanLine, ReceiptText, QrCode, Utensils, LayoutDashboard, LogOut, LockKeyhole, Monitor, BookOpen, Users, ChevronDown, FlaskConical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +30,7 @@ export async function signOutEverywhere(queryClient: ReturnType<typeof useQueryC
   await supabase.auth.signOut();
 }
 
-type Section = "dock" | "kitchen" | "board" | "menu" | "team";
+type Section = "orders" | "dock" | "kitchen" | "board" | "menu" | "tables" | "team";
 export function Shell({ children, current }: { children: ReactNode; current?: Section }) {
   const context = useContext(RestaurantContext);
   const staff = useStaff();
@@ -39,10 +39,12 @@ export function Shell({ children, current }: { children: ReactNode; current?: Se
   const restaurant = context?.restaurant;
   const canEdit = context?.role === "owner" || context?.role === "manager";
   const items = restaurant ? ([
+    { key: "orders", to: "/app/$slug/orders", label: "Orders", icon: ReceiptText, show: true },
     { key: "dock", to: "/app/$slug/dock", label: "Receiving", icon: ScanLine, show: true },
     { key: "kitchen", to: "/app/$slug/kitchen", label: "Kitchen", icon: LayoutDashboard, show: true },
     { key: "board", to: "/app/$slug/board", label: "Pre-shift board", icon: Monitor, show: true },
     { key: "menu", to: "/app/$slug/menu", label: "Menu setup", icon: BookOpen, show: canEdit },
+    { key: "tables", to: "/app/$slug/tables", label: "Tables & QR", icon: QrCode, show: true },
     { key: "team", to: "/app/$slug/team", label: "Team", icon: Users, show: canEdit },
   ] as const).filter(item => item.show) : [];
   return (

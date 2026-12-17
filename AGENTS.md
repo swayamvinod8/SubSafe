@@ -12,6 +12,8 @@
 - Keep `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY` and `CRON_SECRET` in server code only (`*.server.ts`, server functions, server routes). Only `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` may reach the browser.
 - A missing allergen list must never read as "no allergens". Unchecked ingredients stay `allergens_unverified`, and "may contain" warnings stay separate from contained allergens.
 - Swaps that add allergens never end automatically.
+- Ordering from the table: the database prices every order (`place_order`), refuses dishes that contain the guest's allergens, and sends "may contain" dishes to a server check. Never trust prices or allergens from the browser.
+- Stripe is called only from server code (`src/lib/stripe.server.ts`, `payments.functions.ts`, `/api/stripe/webhook`). An order counts as paid only after a signed webhook whose amount matches (`mark_order_paid`). Keep `STRIPE_*` secrets server only.
 - The demo role can only publish fixed demo samples or saved library products. Keep it that way, and keep AI calls off for demo restaurants.
 - Claude reads photos with structured output (`src/lib/claude.server.ts`). Treat every image as untrusted. Staff confirm every result before it's published.
 
