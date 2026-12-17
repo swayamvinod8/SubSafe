@@ -9,8 +9,8 @@ import { withStaffDeadline } from '@/lib/staff-session';
 import { demoSlug } from '@/lib/subsafe';
 import { useFeedbackToast } from './use-feedback-toast';
 
-// Signs in the sandboxed demo account and opens the demo receiving dock.
-export function DemoStaffButton({ label = 'Try the demo', variant = 'outline' }: { label?: string; variant?: 'outline' | 'default' }) {
+// Signs in the sandboxed demo account and opens a demo staff page (the receiving dock by default).
+export function DemoStaffButton({ label = 'Try the demo', variant = 'outline', to = 'dock' }: { label?: string; variant?: 'outline' | 'default'; to?: 'dock' | 'orders' }) {
   const signIn = useServerFn(signInDemoStaff);
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -24,7 +24,7 @@ export function DemoStaffButton({ label = 'Try the demo', variant = 'outline' }:
         if (!result.ok) { setError(result.error); return; }
         const session = await withStaffDeadline(() => supabase.auth.setSession(result.session));
         if (session.error) { setError('Demo sign-in failed. Please try again.'); return; }
-        await navigate({ to: '/app/$slug/dock', params: { slug: demoSlug } });
+        await navigate({ to: to === 'orders' ? '/app/$slug/orders' : '/app/$slug/dock', params: { slug: demoSlug } });
       } catch { setError('Demo sign-in could not be confirmed. Please try again.'); }
       finally { setBusy(false); }
     }}><FlaskConical />{busy ? 'Opening the demo…' : label}</Button>

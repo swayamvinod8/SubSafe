@@ -1,17 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowLeft, ArrowRight, Check, FlaskConical, Monitor, Phone, RotateCcw, ScanLine, ShieldCheck, Truck, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Check, ChefHat, FlaskConical, Monitor, Phone, RotateCcw, ScanLine, ShieldCheck, Truck, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DemoStaffButton } from "@/components/demo-staff-button";
 import { demoSlug, pageHead } from "@/lib/subsafe";
 
 export const Route = createFileRoute("/demo")({
-  head: () => pageHead("Live demo", "Try SubSafe with a fictional restaurant: log a supplier swap at the dock and watch the guest allergen menu update on your phone."),
+  head: () => pageHead("Live demo", "Try SubSafe with a fictional restaurant: order from a table with an allergy and watch the ticket reach the kitchen, then catch a supplier swap at the back door."),
   component: DemoPage,
 });
 
 const guestPath = `/r/${demoSlug}?allergies=Sesame`;
+// Table 4 at the demo restaurant (fixed code from the seed data).
+const tablePath = "/t/mesakit004";
 const barcodes = [
   { code: "000000100017", product: "Demo Brand B Teriyaki Glaze", use: "House Teriyaki Glaze", adds: "Sesame" },
   { code: "000000100024", product: "Demo Brand B Brioche Bun", use: "Brioche Burger Bun", adds: "Milk, Sesame" },
@@ -20,7 +22,11 @@ const barcodes = [
 
 function DemoPage() {
   const [guestUrl, setGuestUrl] = useState("");
-  useEffect(() => { setGuestUrl(new URL(guestPath, window.location.origin).href); }, []);
+  const [tableUrl, setTableUrl] = useState("");
+  useEffect(() => {
+    setGuestUrl(new URL(guestPath, window.location.origin).href);
+    setTableUrl(new URL(tablePath, window.location.origin).href);
+  }, []);
   return <div className="ss-home ss-demo-page">
     <div className="ss-home-ribbon ss-demo-ribbon"><FlaskConical size={14} aria-hidden="true" /> Demo mode: Mesa Street Kitchen is a fictional restaurant. Everything here resets every night.</div>
     <header className="ss-home-nav">
@@ -33,12 +39,49 @@ function DemoPage() {
 
     <main>
       <section className="ss-home-section ss-demo-hero">
-        <p className="eyebrow">LIVE DEMO · ABOUT 2 MINUTES</p>
-        <h1>Catch a supplier swap and watch the menu change.</h1>
-        <p className="ss-home-lede">You’ll play two people at once: a guest with a sesame allergy looking at the menu on their phone, and the cook checking in a delivery at the back door.</p>
+        <p className="eyebrow">LIVE DEMO · TWO MINUTES EACH</p>
+        <h1>Play the guest and the kitchen at once.</h1>
+        <p className="ss-home-lede">Best with your phone as the guest and a laptop as the kitchen. On one device, open each part in its own tab and switch between them.</p>
+        <nav className="ss-demo-jump" aria-label="Demos"><a href="#order-demo">1. Order with an allergy</a><a href="#swap-demo">2. Catch a supplier swap</a></nav>
       </section>
 
-      <section className="ss-home-section ss-demo-steps" aria-label="Demo steps">
+      <section className="ss-home-section ss-demo-steps" id="order-demo" aria-labelledby="order-heading">
+        <h2 id="order-heading" className="ss-demo-part">Order from a table with an allergy</h2>
+        <article className="ss-demo-step">
+          <span className="ss-demo-num">1</span>
+          <div>
+            <h2><Phone size={20} aria-hidden="true" /> Be the guest at table 4</h2>
+            <p>Pick an allergy (try <strong>Soybeans</strong>). Safe dishes come first, and dishes with soy show <strong>Ask a server</strong> instead of Add. Add a dish or two and send the order. You pay at the table, so nothing is charged.</p>
+            <div className="ss-demo-qr">
+              {tableUrl ? <QRCodeSVG value={tableUrl} size={168} level="M" marginSize={2} title="Open table 4 on your phone" /> : <div className="ss-demo-qr-placeholder" />}
+              <div>
+                <Button asChild variant="outline"><a href={tablePath} target="_blank" rel="noreferrer">Open table 4<ArrowRight /></a></Button>
+                <p className="ss-hint">Opens in a new tab, so you can come back here for step 2.</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article className="ss-demo-step">
+          <span className="ss-demo-num">2</span>
+          <div>
+            <h2><ChefHat size={20} aria-hidden="true" /> Be the kitchen</h2>
+            <p>Open the order board. Your ticket is there with <span className="ss-demo-ticket">ALLERGY: SOYBEANS</span> printed on it. Tap <strong>Start cooking</strong>, then <strong>Mark ready</strong>.</p>
+            <DemoStaffButton label="Open the kitchen board" variant="default" to="orders" />
+          </div>
+        </article>
+
+        <article className="ss-demo-step">
+          <span className="ss-demo-num">3</span>
+          <div>
+            <h2><Bell size={20} aria-hidden="true" /> Watch the phone</h2>
+            <p><strong>Your orders</strong> on the phone follows every step. Tap <strong>Server</strong> on the phone, and the request pops up at the top of the kitchen board.</p>
+          </div>
+        </article>
+      </section>
+
+      <section className="ss-home-section ss-demo-steps ss-demo-second" id="swap-demo" aria-labelledby="swap-heading">
+        <h2 id="swap-heading" className="ss-demo-part">Catch a supplier swap at the back door</h2>
         <article className="ss-demo-step">
           <span className="ss-demo-num">1</span>
           <div>
@@ -67,12 +110,12 @@ function DemoPage() {
           <span className="ss-demo-num">3</span>
           <div>
             <h2><Check size={20} aria-hidden="true" /> Watch the phone</h2>
-            <p>Within a second, four teriyaki dishes flip to <span className="ss-demo-flag"><X size={13} aria-hidden="true" />Not safe: contains Sesame</span> and a “Changed today” banner appears. Nobody refreshed anything.</p>
+            <p>Within a second, four teriyaki dishes flip to <span className="ss-demo-flag"><X size={13} aria-hidden="true" />Not safe: contains Sesame</span> and a “Changed today” banner appears. Nobody refreshed anything. Table 4 sees the change too.</p>
           </div>
         </article>
       </section>
 
-      <section className="ss-home-section alt" aria-labelledby="more-heading">
+      <section className="ss-home-section" aria-labelledby="more-heading">
         <h2 id="more-heading">Then look around</h2>
         <div className="ss-home-cards">
           <div><Monitor aria-hidden="true" /><h3>Pre-shift board</h3><p>From the Kitchen page, open the board. It shows today’s swaps in large type for the TV on the pass.</p></div>
