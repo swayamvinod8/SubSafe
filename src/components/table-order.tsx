@@ -83,11 +83,16 @@ export function TableOrder({ code, menu }: { code: string; menu: TableMenu }) {
   const activeOrders = orders.filter((o) => o.status !== "served" && o.status !== "cancelled");
 
   const dishes = useMemo(() => sortForGuest(menu.items, mine), [menu.items, mine]);
-  const lines = menu.items.filter((d) => cart[d.id]).map((d) => ({ dish: d, qty: cart[d.id]!, cents: priceCents(d.price) ?? 0, check: dishStatus(d, mine).status === "ask" }));
+  const lines = menu.items.filter((d) => cart[d.id]).map((d) => {
+    const r = dishStatus(d, mine);
+    // A dish can turn unsafe after it was added (allergies changed, or a supplier swap).
+    return { dish: d, qty: cart[d.id]!, cents: priceCents(d.price) ?? 0, check: r.status === "ask", blocked: r.status === "unsafe" ? r.contains : null };
+  });
   const subtotal = lines.reduce((n, l) => n + l.cents * l.qty, 0);
   const totals = estimateTotals(subtotal, menu.restaurant.taxRate, tip);
   const count = cartCount(cart);
   const checks = lines.filter((l) => l.check).map((l) => l.dish.name);
+  const blocked = lines.filter((l) => l.blocked);
   const canOrder = menu.restaurant.orderingEnabled;
 
   async function saveProfile() {
@@ -99,7 +104,8 @@ export function TableOrder({ code, menu }: { code: string; menu: TableMenu }) {
     setBusy(true); setError("");
     try {
       // Drop anything that became unsafe since it was added (allergies changed, or a supplier swap).
-      const items = lines.filter((l) => dishStatus(l.dish, mine).status !== "unsafe").map((l) => ({ id: l.dish.id, qty: l.qty }));
+      if (blocked.length) { setError(`Remove ${blocked.map((l) => l.dish.name).join(" and ")} first. It contains your allergens.`); return; }
+      const items = lines.map((l) => ({ id: l.dish.id, qty: l.qty }));
       const { data, error } = await supabase.rpc("place_order", { p_code: code, p_guest_token: token, p_allergies: mine, p_items: items, p_tip_percent: tip, p_note: note });
       if (error) { setError(friendly(error, "Your order could not be sent. Nothing was charged. Try again.")); return; }
       const placed = data as { orderId: string; cardPayment: boolean };
@@ -185,14 +191,17 @@ export function TableOrder({ code, menu }: { code: string; menu: TableMenu }) {
     {screen === "cart" && <section className="ss-table-body" aria-labelledby="cart-heading">
       <div className="ss-table-subhead"><Button variant="ghost" size="sm" onClick={() => setScreen("menu")}><ArrowLeft />Menu</Button><h2 id="cart-heading">Your order</h2></div>
       {lines.length === 0 && <p>Your order is empty.</p>}
-      {lines.map((l) => <div key={l.dish.id} className="ss-cart-line">
+      {lines.map((l) => <div key={l.dish.id} className={l.blocked ? "ss-cart-line blocked" : "ss-cart-line"}>
         <div><strong>{l.dish.name}</strong><span>{money(l.cents * l.qty)}</span></div>
         <div>
           <span className="ss-qty"><button type="button" aria-label="One less" onClick={() => setCart((c) => setQty(c, l.dish.id, l.qty - 1))}><Minus size={16} /></button><span>{l.qty}</span><button type="button" aria-label="One more" onClick={() => setCart((c) => setQty(c, l.dish.id, l.qty + 1))}><Plus size={16} /></button></span>
           {l.check && <span className="ss-check-tag">Server will confirm</span>}
+          {l.blocked && <Button size="sm" variant="outline" onClick={() => setCart((c) => setQty(c, l.dish.id, 0))}><X />Remove</Button>}
         </div>
+        {l.blocked && <p className="ss-blocked-note">Contains {l.blocked.join(" and ")}, so it can’t be ordered from the table. Remove it, or ask a server.</p>}
       </div>)}
       <div className="ss-ticket-preview"><span>ON YOUR KITCHEN TICKET</span><strong>{allergyTicketText(mine)}</strong></div>
+      {blocked.length > 0 && <p className="ss-warn danger" role="alert">{blocked.map((l) => l.dish.name).join(" and ")} {blocked.length === 1 ? "contains" : "contain"} your allergens. Remove {blocked.length === 1 ? "it" : "them"} to send your order.</p>}
       {checks.length > 0 && <p className="ss-warn">A server will stop by to confirm {checks.join(" and ")} before it’s cooked. If it can’t be made safely, it’s taken off{menu.restaurant.cardPayments ? " and refunded" : " your bill"}.</p>}
       <label className="ss-field-row" htmlFor="order-note">Note for the kitchen (optional)</label>
       <textarea id="order-note" className="ss-note-input" maxLength={300} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="No onions, please" />
@@ -205,7 +214,7 @@ export function TableOrder({ code, menu }: { code: string; menu: TableMenu }) {
         <div className="total"><dt>Total</dt><dd>{money(totals.total)}</dd></div>
       </dl>
       <div className="ss-table-bar">
-        <Button size="lg" className="w-full" disabled={busy || !lines.length || !canOrder} onClick={() => void placeOrder()}>
+        <Button size="lg" className="w-full" disabled={busy || !lines.length || !canOrder || blocked.length > 0} onClick={() => void placeOrder()}>
           {busy ? "Sending…" : menu.restaurant.cardPayments ? `Pay ${money(totals.total)} and send to kitchen` : "Send order to the kitchen"}
         </Button>
         <span className="ss-hint">{menu.restaurant.cardPayments ? "Card, Apple Pay or Google Pay, through Stripe." : "You’ll pay your server at the end."}</span>

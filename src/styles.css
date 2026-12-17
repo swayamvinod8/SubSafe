@@ -2357,3 +2357,7 @@ h3 {
 .ss-demo-jump a:hover { border-color: var(--primary); }
 .ss-demo-ticket { display: inline-block; background: var(--ss-danger); color: white; font-family: ui-monospace, monospace; font-weight: 800; font-size: 13px; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
 .ss-demo-second { border-top: 1px solid var(--border); margin-top: 24px; padding-top: 40px; }
+.ss-cart-line.blocked { border-color: var(--ss-danger-line); background: var(--ss-danger-soft); }
+.ss-cart-line.blocked strong { color: var(--ss-danger); }
+.ss-blocked-note { margin: 0; font-size: 13px; font-weight: 600; color: var(--ss-danger); }
+.ss-warn.danger { background: var(--ss-danger-soft); color: var(--ss-danger); border-color: var(--ss-danger-line); }
